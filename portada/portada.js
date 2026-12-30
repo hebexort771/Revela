@@ -81,7 +81,7 @@
     }
     motor.liberar(); motor.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  new IntersectionObserver((e, o) => {
+  if (looks) new IntersectionObserver((e, o) => {
     if (!e[0].isIntersecting) return; o.disconnect();
     coleccion().catch(() => document.querySelector('.coleccion').remove());
   }, { rootMargin: '1200px' }).observe(looks);

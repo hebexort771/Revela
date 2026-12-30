@@ -1,6 +1,14 @@
 /* Interfaz de Revela */
 (function () {
   'use strict';
+  // Si faltan piezas, el navegador mezcló dos versiones: se traen los archivos nuevos y se recarga una vez
+  if (!window.Efectos || !window.Formatos || !window.Presets?.GRUPOS || !document.getElementById('exportar')) {
+    let intentos = 0; try { intentos = Number(sessionStorage.getItem('revela-mezcla')) || 0; sessionStorage.setItem('revela-mezcla', intentos + 1); } catch { intentos = 9; }
+    if (intentos < 3) Promise.all([location.href, 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js'].map(f => fetch(f, { cache: 'reload' }))).then(() => location.reload());
+    return;
+  }
+  try { sessionStorage.removeItem('revela-mezcla'); } catch { /* sin permiso */ }
+
   const { COLORES, NEUTRO, GRUPOS, INCLUIDOS, efectivos, lutCine, tablaCurva, leerArchivo, escribirJson, almacen } = window.Presets;
   const { animar, quieto, cambiarTema, odometro, descifrar, levantar, avisar, deslizar, profundidad, colapsar } = window.Efectos;
   const $ = id => document.getElementById(id);

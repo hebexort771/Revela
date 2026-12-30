@@ -77,5 +77,18 @@
 <script src="formatos.js"></script>
 <script src="efectos.js"></script>
 <script src="app.js"></script>
+<script>
+/* Tras publicar cambios, el navegador puede tener archivos de dos versiones. Si pasa, trae los nuevos y recarga una vez. */
+(async () => {
+  if (!location.protocol.startsWith('http')) return;
+  const partes = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js'];
+  const leer = cache => Promise.all(partes.map(f => fetch(f, { cache }).then(r => { if (!r.ok) throw 0; return r.text(); }))).then(t => t.join('\0'));
+  try {
+    const usada = await leer('force-cache'), nueva = await leer('no-cache');
+    if (usada === nueva) sessionStorage.removeItem('revela-cura');
+    else if (!sessionStorage.getItem('revela-cura') && document.getElementById('marco').hidden) { sessionStorage.setItem('revela-cura', '1'); location.reload(); }
+  } catch { /* sin conexión */ }
+})();
+</script>
 </body>
 </html>
