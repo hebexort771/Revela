@@ -1,5 +1,8 @@
 /* Historial de versiones que se ve en Ajustes. La primera es la actual. */
 window.NOVEDADES = [
+  { v: '2.3', fecha: '30 de diciembre de 2026', cambios: [
+    'La app ahora se llama Lueur. Tus presets y ajustes siguen igual.'
+  ] },
   { v: '2.2', fecha: '30 de diciembre de 2026', cambios: [
     'Tres looks nuevos en el grupo Cine para atardeceres: Sonnet 2001, Sonnet 2002 y Sonnet 2003.'
   ] },

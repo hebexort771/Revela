@@ -1,4 +1,4 @@
-/* Motor de imagen de Revela (WebGL2). Sirve para fotos y para cada cuadro de un video.
+/* Motor de imagen de Lueur (WebGL2). Sirve para fotos y para cada cuadro de un video.
    Etapas: color -> suavidad -> movimiento -> resplandor -> composición con grano.
    Todos los tamaños son relativos a la foto, así la vista previa y el archivo final coinciden. */
 (function () {

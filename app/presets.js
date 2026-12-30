@@ -233,7 +233,7 @@
 
   function leerJson(texto, nombreArchivo) {
     const o = JSON.parse(texto);
-    if (o.app !== 'revela' || typeof o.v !== 'object') throw new Error('no es un preset de Revela');
+    if (o.app !== 'revela' || typeof o.v !== 'object') throw new Error('no es un preset de Lueur');
     const v = { ...NEUTRO };
     for (const k in v) if (Number.isFinite(o.v[k])) v[k] = o.v[k];
     const r = { nombre: String(o.nombre || nombreArchivo).slice(0, 40), v, curva: null };

@@ -1,4 +1,4 @@
-/* Núcleo del editor de video de Revela: abrir medios, calcular tiempos, componer cuadros y exportar.
+/* Núcleo del editor de video de Lueur: abrir medios, calcular tiempos, componer cuadros y exportar.
    No toca la interfaz: linea.js y app.js lo usan. */
 (function () {
   'use strict';

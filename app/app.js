@@ -1,4 +1,4 @@
-/* Interfaz de Revela */
+/* Interfaz de Lueur */
 (function () {
   'use strict';
   // Si faltan piezas, el navegador mezcló dos versiones: se traen los archivos nuevos y se recarga una vez
@@ -210,7 +210,7 @@
       if (estado.preset !== 'original') r.push(deslizador({ k: 'fuerza', t: 'Intensidad del preset', min: 0, leer: () => estado.fuerza, poner: x => (estado.fuerza = x), base: 100 }));
       if (editor.activo && editor.proyecto.clips.length > 1) r.push(fila(boton('Usar este look en todos los clips', editor.aTodos)));
       r.push(fila(boton('Importar presets', () => $('archivoPreset').click()), boton('Guardar como preset', guardarPreset)),
-        crear('p', { className: 'nota', textContent: 'Importa .xmp de Lightroom, LUT .cube o .json de Revela.' }));
+        crear('p', { className: 'nota', textContent: 'Importa .xmp de Lightroom, LUT .cube o .json de Lueur.' }));
       return r;
     },
     luz: () => [
@@ -419,13 +419,13 @@
     try {
       const r = await editor.exportar({ lado: tamano, fps, alAvanzar: (k, queda) => { b.style.setProperty('--k', k); t.textContent = `${Math.round(k * 100)} %`; if (queda !== null) $('consejo').textContent = queda > 60 ? `Quedan unos ${Math.ceil(queda / 60)} min. No cierres la app.` : `Quedan unos ${Math.max(1, Math.ceil(queda))} s. No cierres la app.`; } });
       if (r) {
-        const nombre = `${limpio(editor.nombre())}-revela.${r.ext}`, f = new File([r.blob], nombre, { type: r.blob.type });
+        const nombre = `${limpio(editor.nombre())}-lueur.${r.ext}`, f = new File([r.blob], nombre, { type: r.blob.type });
         if (compartir) await compartirArchivo(f).catch(e => { if (e.name !== 'AbortError') { entregar(f, nombre); avisar('No se abrió Compartir, así que el video se descargó.'); } }); else await entregar(f, nombre);
         b.classList.add('hecho'); await new Promise(z => setTimeout(z, 1100)); $('exportar').close();
         if (!compartir) avisar(`Listo: ${nombre}, ${(f.size / 1e6).toFixed(1).replace('.', ',')} MB.`);
         if (!r.compatible) avisar('Este navegador no pudo usar H.264. Si una red no acepta el video, expórtalo desde la app instalada o Chrome.');
       }
-    } catch (e) { console.warn('Revela: exportar', e); avisar(e.message === 'codec' ? 'Este navegador no puede crear video en ese tamaño. Prueba uno menor, o usa la app instalada o Chrome.' : 'No se pudo exportar el video. Prueba con un tamaño menor.'); }
+    } catch (e) { console.warn('Lueur: exportar', e); avisar(e.message === 'codec' ? 'Este navegador no puede crear video en ese tamaño. Prueba uno menor, o usa la app instalada o Chrome.' : 'No se pudo exportar el video. Prueba con un tamaño menor.'); }
     b.classList.remove('hecho'); b.style.removeProperty('--k'); t.textContent = 'Descargar'; b.disabled = $('compartir').disabled = false; $('exportar').classList.remove('exportando'); motor.liberar();
   }
 
@@ -493,7 +493,7 @@
       let q = d.ancho || d.lado ? .95 : .97, b = await aBlob(c, q);
       // En X, si se pasa del peso, primero baja la calidad y luego el tamaño
       while (d.peso && b.size > d.peso) { if (tipo === 'jpeg' && q > .86) q -= .03; else c = reducir(c, Math.round(c.width * .85), Math.round(c.height * .85)); b = await aBlob(c, q); }
-      return new File([b], `${limpio(foto.nombre)}-${destino === 'maxima' ? 'revela' : destino}.${tipo === 'png' ? 'png' : 'jpg'}`, { type: b.type });
+      return new File([b], `${limpio(foto.nombre)}-${destino === 'maxima' ? 'lueur' : destino}.${tipo === 'png' ? 'png' : 'jpg'}`, { type: b.type });
     } finally { ocupado = false; motor.liberar(); vista(); }
   }
 
@@ -604,7 +604,7 @@
   $('buscarVersion').addEventListener('click', async () => { if (hayNueva) { if (seguro()) location.reload(); return; } const b = $('buscarVersion'); b.disabled = true; decir('Buscando…'); await new Promise(r => setTimeout(r, 500)); await revisar(true); b.disabled = false; });
   $('instalarApp').hidden = instalada || !location.protocol.startsWith('http'); $('instalarApp').addEventListener('click', () => { if (seguro()) location.href = '../#instalar'; });
   const vista0 = memoria.leer('version'); memoria.poner('version', NOV[0].v);
-  if (vista0 && vista0 !== NOV[0].v) avisar(`Revela se actualizó a la versión ${NOV[0].v}.`, { accion: 'Ver novedades', dura: 9000, alTocar: () => $('ajustesApp').click() });
+  if (vista0 && vista0 !== NOV[0].v) avisar(`Lueur se actualizó a la versión ${NOV[0].v}.`, { accion: 'Ver novedades', dura: 9000, alTocar: () => $('ajustesApp').click() });
 
   if (location.protocol.startsWith('http') && window.isSecureContext) {
     const PARTES = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'novedades.js', 'video.js', 'editor.js', 'app.js'];
@@ -620,7 +620,7 @@
         const h = await huella(); inicial ??= h; hayNueva = h !== inicial;
         $('ajustesApp').querySelector('.punto').hidden = !hayNueva; $('buscarVersion').textContent = hayNueva ? 'Actualizar ahora' : 'Buscar actualizaciones';
         decir(hayNueva ? 'Hay una versión nueva lista para instalar.' : `Estás al día. Última revisión: ${new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}.`);
-        if (hayNueva && h !== avisada && !$('ajustes').open) { avisada = h; avisar('Hay una versión nueva de Revela.', { fijo: true, accion: [['Después'], ['Actualizar', () => { if (seguro()) location.reload(); }]] }); }
+        if (hayNueva && h !== avisada && !$('ajustes').open) { avisada = h; avisar('Hay una versión nueva de Lueur.', { fijo: true, accion: [['Después'], ['Actualizar', () => { if (seguro()) location.reload(); }]] }); }
       } catch { decir('Sin conexión. Puedes seguir editando.'); }
     };
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => { if (instalada) prepararSinInternet(); }).catch(() => {});
@@ -640,7 +640,7 @@
     const n = document.createElement('p'); n.className = 'nota'; n.textContent = `${window.RevelaAndroid ? 'App de Android' : 'App de escritorio'} ${mia}`; $('estadoVersion').after(n);
     try {
       const { escritorio, android } = await (await fetch('../descargas/versiones.json', { cache: 'no-cache' })).json(), nueva = window.RevelaAndroid ? android : escritorio, num = v => v.split('.').reduce((a, x) => a * 1000 + Number(x), 0);
-      if (num(nueva) > num(mia)) avisar('Hay un instalador más nuevo de Revela.', { fijo: true, accion: [['Después'], ['Descargar', () => window.open('https://hebexort771.github.io/Revela/#instalar', '_blank')]] });
+      if (num(nueva) > num(mia)) avisar('Hay un instalador más nuevo de Lueur.', { fijo: true, accion: [['Después'], ['Descargar', () => window.open('https://hebexort771.github.io/Revela/#instalar', '_blank')]] });
     } catch { /* sin conexión */ }
   }
   revisarInstalador();

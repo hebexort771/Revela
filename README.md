@@ -1,4 +1,6 @@
-# Revela
+# Lueur
+
+Antes se llamaba Revela. El repositorio, las direcciones y los instaladores conservan ese nombre por ahora, para que las apps instaladas sigan recibiendo mejoras.
 
 Editor de fotos y videos con look de película. Hay app para Mac, Windows, Linux y Android, y también funciona en el navegador sin instalar nada.
 
@@ -8,7 +10,7 @@ Las fotos y los videos se procesan en tu dispositivo. No se suben a ningún serv
 
 - **31 looks** en cinco grupos: Cinta, Noche, Cine, Película y Blanco y negro. Sirven para fotos y para videos.
 - **Video:** une clips y fotos, corta, divide, reordena y cambia la velocidad. Agrega transiciones, texto animado y música. Exporta en 720p, 1080p o 4K, a 24, 30 o 60 cuadros.
-- **Tus presets:** importa los de Lightroom (`.xmp`), LUT 3D (`.cube`) y los de Revela (`.json`). También puedes guardar los tuyos, ordenarlos y exportarlos.
+- **Tus presets:** importa los de Lightroom (`.xmp`), LUT 3D (`.cube`) y los de Lueur (`.json`). También puedes guardar los tuyos, ordenarlos y exportarlos.
 - **Efectos de película y de lente:** polvo, rayas, parpadeo, temblor, VHS, fugas de luz, resplandor rojo, niebla, destello anamórfico, aberración de color, grano, densidad y negros lavados.
 - **Formatos de video:** MP4, MOV, MKV, WebM, AVI, WMV, FLV, MPG, TS, 3GP y VOB, entre otros.
 - **Formatos de foto:** JPG, PNG, WebP, AVIF, HEIC, TIFF, PSD, JPEG XL, JPEG 2000, EXR, TGA y RAW de cámara, entre otros.
@@ -50,7 +52,7 @@ git commit -m "Describe el cambio"
 git push
 ```
 
-Quien tenga Revela abierta verá el aviso "Hay una versión nueva" con el botón **Actualizar**. Si estaba cerrada, se abre ya actualizada. Los presets guardados no se borran.
+Quien tenga Lueur abierta verá el aviso "Hay una versión nueva" con el botón **Actualizar**. Si estaba cerrada, se abre ya actualizada. Los presets guardados no se borran.
 
 La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. También hay un botón en Ajustes. Las novedades que se muestran ahí salen de `app/novedades.js`.
 
@@ -62,7 +64,7 @@ Las apps instaladas abren la versión publicada, así que reciben lo mismo sin r
 
 ## Límites
 
-- Las redes sociales siempre vuelven a comprimir las fotos. Revela las entrega en la medida de cada red para que se pierda lo menos posible.
+- Las redes sociales siempre vuelven a comprimir las fotos. Lueur las entrega en la medida de cada red para que se pierda lo menos posible.
 - De un RAW se usa la foto JPG de alta calidad que la cámara guarda adentro, no los datos crudos del sensor.
 - Algunos formatos necesitan un decodificador que se descarga la primera vez: hasta 16 MB para fotos y 32 MB para videos como AVI, WMV o FLV.
 - Al cambiar la velocidad de un clip también cambia el tono de su audio.

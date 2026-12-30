@@ -212,7 +212,7 @@ window.crearEditor = function (a) {
       try {
         const m = await V.abrirMedio(f, (x, k) => { const s = x + (k > 0 ? ` ${Math.round(k * 100)} %` : '…'); if (s === ultimo) return; ultimo = s; if (!aviso || aviso.cerrado) aviso = avisar(s, { fijo: true }); aviso.firstChild.textContent = s; });
         medios.set(m.id, m); nuevos.push(m);
-      } catch (e) { console.warn('Revela: no se abrió', f.name, e); avisar(navigator.onLine ? `No se pudo abrir ${f.name || 'el archivo'}. Puede estar dañado o tener un formato protegido.` : 'Ese formato necesita internet la primera vez.'); }
+      } catch (e) { console.warn('Lueur: no se abrió', f.name, e); avisar(navigator.onLine ? `No se pudo abrir ${f.name || 'el archivo'}. Puede estar dañado o tener un formato protegido.` : 'Ese formato necesita internet la primera vez.'); }
     }
     aviso?.cerrar(); return nuevos;
   }

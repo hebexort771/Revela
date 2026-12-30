@@ -64,7 +64,7 @@
     const cuenta = odometro(); cuenta.ver('00'); document.getElementById('cuenta').append(cuenta);
     const cartas = lista.map(p => {
       const a = document.createElement('a'), c = document.createElement('canvas'); c.width = 420; c.height = 560;
-      a.href = 'app/?look=' + p.id; a.setAttribute('aria-label', `Abrir Revela con ${p.nombre}`); a.append(c); return a;
+      a.href = 'app/?look=' + p.id; a.setAttribute('aria-label', `Abrir Lueur con ${p.nombre}`); a.append(c); return a;
     });
     looks.append(...cartas);
     const carrusel = profundidad(looks, { giro: 38, junta: 46, encoge: .12, alCentrar: i => descifrar(document.getElementById('look'), lista[i].nombre) });
@@ -100,12 +100,12 @@
   const NOMBRE = { mac: 'Mac', windows: 'Windows', android: 'Android', iphone: 'iPhone', linux: 'Linux' };
   const SIN_FIRMA = 'El aviso sale porque la app no está en una tienda oficial.';
   const PASOS = {
-    mac: ['En tu Mac', ['Abre el archivo y arrastra Revela a Aplicaciones.', 'Ábrela. Si macOS la bloquea, toca Listo.', 'En Ajustes del Sistema, Privacidad y seguridad, elige Abrir de todos modos.'], SIN_FIRMA],
+    mac: ['En tu Mac', ['Abre el archivo y arrastra la app a Aplicaciones.', 'Ábrela. Si macOS la bloquea, toca Listo.', 'En Ajustes del Sistema, Privacidad y seguridad, elige Abrir de todos modos.'], SIN_FIRMA],
     windows: ['En Windows', ['Abre el archivo descargado.', 'Si aparece un aviso azul, toca Más información.', 'Elige Ejecutar de todas formas.'], SIN_FIRMA],
     android: ['En Android', ['Abre el archivo descargado.', 'Si lo pide, permite instalar desde tu navegador.', 'Toca Instalar.'], SIN_FIRMA],
     linux: ['En Linux', ['En las propiedades del archivo, permite ejecutarlo como programa.', 'Ábrelo con doble clic.'], ''],
     deb: ['En Linux', ['Abre el archivo con tu instalador de programas.', 'Toca Instalar.'], ''],
-    iphone: [ipad ? 'En tu iPad' : 'En tu iPhone', ['Abre Revela en Safari.', 'Toca Compartir.', 'Elige Agregar a inicio.'], 'Queda como una app: a pantalla completa y con su ícono.']
+    iphone: [ipad ? 'En tu iPad' : 'En tu iPhone', ['Abre Lueur en Safari.', 'Toca Compartir.', 'Elige Agregar a inicio.'], 'Queda como una app: a pantalla completa y con su ícono.']
   };
   const enlaces = [...document.querySelectorAll('.equipos a')], pasos = document.getElementById('pasos');
   let mio = enlaces.find(a => a.dataset.para === equipo);
@@ -117,7 +117,7 @@
     document.getElementById('tituloPasos').textContent = titulo;
     document.getElementById('listaPasos').replaceChildren(...lista.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
     document.getElementById('notaPasos').textContent = nota; document.getElementById('notaPasos').hidden = !nota;
-    otra.textContent = iphone ? 'Abrir Revela' : 'Descargar otra vez'; otra.href = iphone ? 'app/' : a.href; pasos.showModal();
+    otra.textContent = iphone ? 'Abrir Lueur' : 'Descargar otra vez'; otra.href = iphone ? 'app/' : a.href; pasos.showModal();
   }
   for (const a of enlaces) a.addEventListener('click', e => { if (a.dataset.para === 'iphone') e.preventDefault(); explicar(a); });
   pasos.addEventListener('click', e => { if (e.target === pasos) pasos.close(); });

@@ -1,4 +1,4 @@
-/* Transiciones de Revela. Todas respetan "reducir movimiento" del sistema. */
+/* Transiciones de Lueur. Todas respetan "reducir movimiento" del sistema. */
 (function () {
   'use strict';
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');

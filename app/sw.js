@@ -1,4 +1,4 @@
-// Permite usar Revela sin internet. No hay que cambiar nada aquí al publicar una versión nueva.
+// Permite usar Lueur sin internet. No hay que cambiar nada aquí al publicar una versión nueva.
 const CACHE = 'revela-app-2';
 const VENDOR = 'revela-app-vendor-1'; // sube el número solo si cambia algo dentro de vendor/
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'novedades.js', 'video.js', 'editor.js', 'app.js', '../manifest.webmanifest', '../fuentes/archivo.woff2', '../iconos/icono-192.png', '../iconos/icono-512.png'];
