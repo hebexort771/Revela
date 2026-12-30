@@ -6,7 +6,7 @@ Las fotos y los videos se procesan en tu dispositivo. No se suben a ningún serv
 
 ## Qué hace
 
-- **27 looks** en cinco grupos: Cinta, Noche, Cine, Película y Blanco y negro. Sirven para fotos y para videos.
+- **28 looks** en cinco grupos: Cinta, Noche, Cine, Película y Blanco y negro. Sirven para fotos y para videos.
 - **Video:** une clips y fotos, corta, divide, reordena y cambia la velocidad. Agrega transiciones, texto animado y música. Exporta en 720p, 1080p o 4K, a 24, 30 o 60 cuadros.
 - **Tus presets:** importa los de Lightroom (`.xmp`), LUT 3D (`.cube`) y los de Revela (`.json`). También puedes guardar los tuyos, ordenarlos y exportarlos.
 - **Efectos de película y de lente:** polvo, rayas, parpadeo, temblor, VHS, fugas de luz, resplandor rojo, niebla, destello anamórfico, aberración de color, grano, densidad y negros lavados.

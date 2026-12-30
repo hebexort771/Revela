@@ -12,13 +12,13 @@
     gsTono: 170, gsSat: 0, gmTono: 170, gmSat: 0, glTono: 32, glSat: 0,
     halo: 0, haloTam: 50, haloTono: 14, umbral: 68,
     nitidez: 0, claridad: 0, densidad: 0, difusion: 0, destello: 0, destelloTono: 212, aberracion: 0,
-    suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, lavado: 0, vineta: 0,
+    suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, granoColor: 100, lavado: 0, vineta: 0,
     polvo: 0, rayas: 0, parpadeo: 0, vibracion: 0, vhs: 0, fuga: 0, fugaTono: 22
   };
   for (let i = 0; i < 8; i++) { NEUTRO['tono' + i] = 0; NEUTRO['sat' + i] = 0; NEUTRO['lum' + i] = 0; }
 
   // Estos describen cómo es un efecto, no cuánto se aplica: la intensidad del preset no los toca
-  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'destelloTono', 'fugaTono']);
+  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'granoColor', 'destelloTono', 'fugaTono']);
 
   /* LUT del look nocturno: sombras verde azuladas y luces naranjas */
   function lutCine(dia) {
@@ -84,6 +84,8 @@
     { id: 'blanqueado', grupo: 'cine', nombre: 'Blanqueado', curva: { m: [[0, 0], [48, 22], [118, 112], [180, 204], [255, 255]] },
       v: { saturacion: -56, luces: -20, sombras: 12, densidad: 22, gsTono: 205, gsSat: 16, glTono: 48, glSat: 12, claridad: 56, nitidez: 42, grano: 40, granoTam: 28, vineta: -24 } },
 
+    { id: 'ast101', grupo: 'pelicula', nombre: 'AST 101', curva: { r: [[0, 24], [28, 27], [60, 41], [95, 73], [130, 123], [165, 170], [200, 197], [230, 215], [255, 240]], g: [[0, 25], [28, 28], [60, 40], [95, 68], [130, 112], [165, 156], [200, 186], [230, 208], [255, 227]], b: [[0, 18], [28, 23], [60, 35], [95, 65], [130, 112], [165, 161], [200, 197], [230, 219], [255, 237]] },
+      v: { temperatura: 14, tinte: -55, saturacion: 0, intensidad: -38, densidad: 47, tono0: -7, sat0: -38, lum0: -45, tono1: -4, sat1: -6, lum1: 44, tono2: -11, sat2: -69, lum2: -42, tono3: 12, sat3: -27, lum3: 22, tono4: 10, sat4: -13, lum4: 5, tono5: -81, sat5: -11, lum5: -14, tono6: -28, sat6: -32, lum6: 13, tono7: -22, sat7: -24, lum7: 10, claridad: 4, grano: 56, granoTam: 94, granoColor: 10 } },
     { id: 'retrato', grupo: 'pelicula', nombre: 'Retrato suave', curva: { m: [[0, 12], [64, 66], [128, 140], [200, 214], [255, 248]], b: [[0, 10], [128, 126], [255, 240]] },
       v: { exposicion: .1, luces: -30, sombras: 12, temperatura: 6, saturacion: -10, sat0: -10, lum1: 10, tono3: 24, sat3: -34, sat5: -20, gsTono: 176, gsSat: 13, glTono: 38, glSat: 20, difusion: 12, halo: 8, umbral: 82, grano: 20, granoTam: 22, lavado: 18 } },
     { id: 'diapositiva', grupo: 'pelicula', nombre: 'Diapositiva', curva: { m: [[0, 0], [56, 36], [128, 128], [200, 218], [255, 255]] },

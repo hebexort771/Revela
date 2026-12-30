@@ -1,5 +1,8 @@
 /* Historial de versiones que se ve en Ajustes. La primera es la actual. */
 window.NOVEDADES = [
+  { v: '2.1', fecha: '30 de diciembre de 2026', cambios: [
+    'Look nuevo, AST 101: tonos apagados y grano fino para fotos de día y atardecer. Está en el grupo Película.'
+  ] },
   { v: '2.0', fecha: '30 de diciembre de 2026', cambios: [
     'Editor de video: une clips, corta, cambia la velocidad y agrega transiciones, texto y música.',
     'Todos los looks y ajustes funcionan también en video, con grano y polvo en movimiento.',

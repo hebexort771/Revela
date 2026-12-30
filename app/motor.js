@@ -117,7 +117,7 @@
   uniform sampler2D t, h1, h2, h3, d, s;
   uniform float tiempo, polvo, rayas, vhs, fuga, fugaTono, brillo;
   uniform float nitidez, claridad, difusion, destello, destelloTono, aberracion, mono;
-  uniform float halo, tonoHalo, lavado, vineta, grano, granoTam, semilla; uniform vec2 tam;
+  uniform float halo, tonoHalo, lavado, vineta, grano, granoTam, granoColor, semilla; uniform vec2 tam;
   vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
   float azar(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   float gauss(vec2 p){ return azar(p)+azar(p+71.7)+azar(p+139.3)-1.5; }
@@ -187,8 +187,8 @@
       float lado = max(tam.x,tam.y), celdas = mix(1900.,620.,granoTam);
       vec2 p = uv*tam/lado*celdas+semilla;
       float visible = clamp(lado/celdas,.3,1.); // en vistas pequeñas el grano se promedia
-      float n = ruido(p)*.8 + ruido(p*.47+9.)*.45;
-      vec3 cr = vec3(ruido(p+31.), ruido(p+57.), ruido(p+83.))*.28;
+      float n = ruido(p)*.8 + ruido(p*.47+9.)*.45*granoColor;
+      vec3 cr = vec3(ruido(p+31.), ruido(p+57.), ruido(p+83.))*.28*granoColor;
       g += (n+cr)*grano*visible*.17*(1.15-.75*l);
     }
     if(polvo>0. || rayas>0.){
@@ -382,7 +382,7 @@
         halo: usar ? v.halo / P * 2.4 : 0, tonoHalo: v.haloTono, nitidez: v.nitidez / P, claridad: v.claridad / P, difusion: v.difusion / P,
         destello: v.destello / P, destelloTono: v.destelloTono, aberracion: v.aberracion / P, mono: v.saturacion <= -99 ? 1 : 0,
         lavado: v.lavado / P, vineta: v.vineta / P,
-        grano: v.grano / P, granoTam: v.granoTam / P, semilla: 17 + (paso * 37.31) % 613, tam: [w, h],
+        grano: v.grano / P, granoTam: v.granoTam / P, granoColor: (v.granoColor ?? 100) / P, semilla: 17 + (paso * 37.31) % 613, tam: [w, h],
         tiempo: tiempo % 600, polvo: v.polvo / P, rayas: v.rayas / P, vhs: v.vhs / P, fuga: v.fuga / P, fugaTono: v.fugaTono,
         brillo: tiempo > 0 ? 1 + v.parpadeo / P * .3 * onda(2.9, 4.7) : 1
       }, { t: a.t, ...q });
