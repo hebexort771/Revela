@@ -28,6 +28,11 @@ jobs:
         with: { node-version: 22, package-manager-cache: false }
       - run: npm ci
       - run: npx electron-builder ${{ matrix.plataforma }} --publish never
+      - name: Esperar a que la web tenga esta versión
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsSL "https://hebexort771.github.io/Revela/app/index.html?$i" | tr -d '\r' > /tmp/web.html && tr -d '\r' < ../../app/index.html | cmp -s - /tmp/web.html && exit 0; sleep 20
+          done; echo "::warning::La web sigue en otra versión"
       - name: Probar que abre
         timeout-minutes: 5
         run: |
