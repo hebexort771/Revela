@@ -4,65 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revela</title>
-<meta name="description" content="Editor de fotos con look de película nocturna. Usa tus presets .xmp y .cube.">
-<meta name="theme-color" content="#0b1211">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Editor de fotos con look de película.">
+<meta name="theme-color" content="#070a0a">
+<meta property="og:title" content="Revela">
+<meta property="og:description" content="Editor de fotos con look de película.">
+<meta property="og:image" content="https://hebexort771.github.io/Revela/portada/compartir.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<link rel="stylesheet" href="estilos.css">
+<link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="portada/portada.css">
 </head>
 <body>
-<header class="barra">
-  <strong class="marca">Revela</strong>
-  <div class="acciones">
-    <button id="deshacer" class="icono" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
-    <button id="rehacer" class="icono" aria-label="Rehacer" title="Rehacer" disabled><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
-    <button id="comparar" class="icono" aria-label="Mantén presionado para ver la original" title="Mantén presionado para ver la original" disabled><svg viewBox="0 0 24 24"><path d="M12 3v18M4 5h16v14H4z"/><path d="M12 5h8v14h-8z" class="lleno"/></svg></button>
-    <button id="abrir" class="secundario">Abrir foto</button>
-    <button id="guardar" class="principal" disabled>Guardar</button>
-  </div>
-</header>
+<div class="escena" aria-hidden="true">
+  <div class="toma revelando"><img src="portada/cine-noche.webp" alt="" fetchpriority="high"></div>
+  <div class="toma"><img data-src="portada/tranvia.webp" alt=""></div>
+  <div class="toma"><img data-src="portada/neon.webp" alt=""></div>
+  <div class="toma"><img data-src="portada/atardecer.webp" alt=""></div>
+  <div class="toma"><img data-src="portada/byn.webp" alt=""></div>
+  <div class="toma"><img data-src="portada/cine-noche.webp" alt=""></div>
+  <div class="grano"></div>
+  <div class="sombra"></div>
+</div>
 
-<main id="visor" class="visor">
-  <canvas id="lienzo" hidden></canvas>
-  <div id="vacio" class="vacio">
-    <p class="grande">Abre una foto para empezar</p>
-    <p>La foto se queda en tu dispositivo, no se sube a ningún lado.</p>
-    <button id="abrir2" class="principal">Abrir foto</button>
-  </div>
-  <div id="novedad" class="aviso novedad" role="status" hidden>
-    <span>Hay una versión nueva de Revela. Guarda tu foto antes de actualizar.</span>
-    <div class="fila">
-      <button id="luego">Después</button>
-      <button id="actualizar" class="principal">Actualizar</button>
+<main>
+  <section class="inicio">
+    <h1>Revela</h1>
+    <div class="pie">
+      <p>Editor de fotos con look de película.</p>
+      <div class="botones">
+        <button class="descargar">Descargar</button>
+        <a href="app/">Abrir en el navegador</a>
+      </div>
     </div>
-  </div>
-  <p id="aviso" class="aviso" role="status" hidden></p>
+  </section>
+  <section><h2>Tranvía</h2></section>
+  <section><h2>Neón</h2></section>
+  <section><h2>Atardecer</h2></section>
+  <section><h2>Blanco y negro</h2></section>
+  <section class="final">
+    <h2>Ahora la tuya</h2>
+    <div class="pie">
+      <div class="botones">
+        <button class="descargar">Descargar</button>
+        <a href="app/">Abrir en el navegador</a>
+      </div>
+      <a class="codigo" href="https://github.com/hebexort771/Revela">Código en GitHub</a>
+    </div>
+  </section>
 </main>
 
-<section class="panel" aria-label="Ajustes">
-  <nav class="pestanas" role="tablist" id="pestanas"></nav>
-  <div id="contenido" class="contenido" role="tabpanel"></div>
-</section>
-
-<input type="file" id="archivoFoto" accept="image/*" hidden>
-<input type="file" id="archivoPreset" accept=".xmp,.cube,.json" multiple hidden>
-
-<dialog id="dialogoNombre">
-  <form method="dialog">
-    <label for="nombrePreset">Nombre del preset</label>
-    <input id="nombrePreset" maxlength="40" autocomplete="off" required>
-    <div class="fila">
-      <button type="button" id="cancelarNombre" class="secundario">Cancelar</button>
-      <button value="si" class="principal">Guardar preset</button>
-    </div>
+<dialog id="iphone" aria-labelledby="tituloIphone">
+  <h3 id="tituloIphone">En tu iPhone</h3>
+  <ol>
+    <li>Abre Revela en Safari.</li>
+    <li>Toca Compartir.</li>
+    <li>Elige Agregar a inicio.</li>
+  </ol>
+  <form method="dialog" class="botones">
+    <a class="lleno" href="app/">Abrir Revela</a>
+    <button>Cerrar</button>
   </form>
 </dialog>
-
-<script src="motor.js"></script>
-<script src="presets.js"></script>
-<script src="app.js"></script>
+<script src="portada/portada.js"></script>
 </body>
 </html>

@@ -13,25 +13,20 @@ Las fotos se procesan en tu dispositivo. No se suben a ningún servidor.
 - **Efectos de película:** resplandor rojo en las luces (halation), desenfoque, movimiento, grano, negros lavados y viñeta.
 - **Recorte:** formatos 1:1, 4:5, 3:4, 9:16 y 16:9, girar y reflejar.
 
-## Cómo abrirla
+## Usarla
 
-En la computadora, descarga el proyecto y abre `index.html`. No hay que instalar nada.
+- **Página:** https://hebexort771.github.io/Revela/
+- **App:** https://hebexort771.github.io/Revela/app/
 
-Para probarla en una dirección local:
+El botón **Descargar** de la página instala la app en los navegadores que lo permiten. En los demás baja `Revela.html`, un solo archivo que funciona sin internet. Ese archivo no se actualiza solo: hay que volver a descargarlo. En iPhone se agrega desde Safari con Compartir > Agregar a inicio.
+
+Para probar el proyecto en tu computadora:
 
 ```bash
 python3 -m http.server 8000
 ```
 
 Luego entra a `http://localhost:8000`.
-
-### En el celular, con GitHub Pages
-
-1. En el repositorio, entra a **Settings > Pages**.
-2. En **Branch** elige `main` y la carpeta `/ (root)`, y guarda.
-3. Abre la dirección que te da GitHub y agrégala a tu pantalla de inicio.
-
-Con un plan gratuito de GitHub, Pages necesita que el repositorio sea público.
 
 ## Actualizaciones
 
@@ -45,7 +40,7 @@ git push
 
 Quien tenga Revela abierta verá el aviso "Hay una versión nueva" con el botón **Actualizar**. Si estaba cerrada, se abre ya actualizada. Los presets guardados no se borran.
 
-La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Esto funciona en la versión publicada, no al abrir `index.html` como archivo.
+La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Esto funciona en la versión publicada, no en el archivo descargado.
 
 ## Límites
 
@@ -58,10 +53,12 @@ La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Est
 
 | Archivo | Para qué sirve |
 | --- | --- |
-| `motor.js` | Procesa la imagen con WebGL 2 |
-| `presets.js` | Presets incluidos, lectura de archivos y guardado |
-| `app.js` | Interfaz |
-| `sw.js` | Uso sin internet |
+| `index.html` y `portada/` | Página de inicio |
+| `app/motor.js` | Procesa la imagen con WebGL 2 |
+| `app/presets.js` | Presets incluidos, lectura de archivos y guardado |
+| `app/app.js` | Interfaz |
+| `app/sw.js` | Uso sin internet |
+| `sw.js` | Retira la primera versión, que estaba en la raíz |
 | `presets/` | Presets "Heber Cine" para Lightroom y otros editores |
 
 La fuente Archivo se distribuye con licencia SIL Open Font License, incluida en `fuentes/`.

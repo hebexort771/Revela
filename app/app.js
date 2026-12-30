@@ -95,7 +95,7 @@
   function ir(n) { if (n < 0 || n >= historial.length) return; posicion = n; estado = JSON.parse(historial[n]); botones(); mostrar(); refrescar(); }
   function botones() {
     $('deshacer').disabled = posicion <= 0; $('rehacer').disabled = posicion >= historial.length - 1;
-    $('guardar').disabled = $('comparar').disabled = !foto;
+    $('guardar').disabled = $('comparar').disabled = $('compartir').disabled = !foto;
   }
 
   /* ---------- Controles ---------- */
@@ -266,24 +266,27 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
-  const tactil = matchMedia('(pointer: coarse)').matches;
-  async function entregar(blob, nombre) {
-    const f = new File([blob], nombre, { type: blob.type });
-    if (tactil && navigator.canShare?.({ files: [f] })) {
-      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
+  // Descarga directa. Compartir es aparte: en iPhone es la forma de mandar la foto a Fotos.
+  function entregar(blob, nombre) {
     const a = crear('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
-  async function guardarFoto() {
-    const b = $('guardar'); b.disabled = true;
+  const puedeCompartir = !!navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
+  $('compartir').hidden = !puedeCompartir;
+
+  async function sacarFoto(compartir) {
+    const b = $(compartir ? 'compartir' : 'guardar'); b.disabled = true;
     try {
       comparando = false; pintarActual(motor.maximo);
       const blob = await new Promise(r => lienzo.toBlob(r, 'image/jpeg', .94));
       if (!blob) throw 0;
-      await entregar(blob, limpio(foto.nombre) + '-revela.jpg');
-    } catch { avisar('No se pudo guardar la foto. Cierra otras apps e inténtalo de nuevo.'); }
+      const nombre = limpio(foto.nombre) + '-revela.jpg';
+      if (compartir) await navigator.share({ files: [new File([blob], nombre, { type: blob.type })] });
+      else entregar(blob, nombre);
+    } catch (e) {
+      if (e?.name === 'AbortError') { b.disabled = false; refrescar(); return; }
+      if (compartir && e?.name === 'NotAllowedError') avisar('Toca Compartir otra vez.'); else avisar('No se pudo guardar la foto. Cierra otras apps e inténtalo de nuevo.'); }
     b.disabled = false; refrescar();
   }
 
@@ -292,7 +295,8 @@
   $('archivoFoto').addEventListener('change', e => { abrirFoto(e.target.files[0]); e.target.value = ''; });
   $('archivoPreset').addEventListener('change', e => { importar([...e.target.files]); e.target.value = ''; });
   $('cancelarNombre').addEventListener('click', () => $('dialogoNombre').close('no'));
-  $('guardar').addEventListener('click', guardarFoto);
+  $('guardar').addEventListener('click', () => sacarFoto(false));
+  $('compartir').addEventListener('click', () => sacarFoto(true));
   $('deshacer').addEventListener('click', () => ir(posicion - 1));
   $('rehacer').addEventListener('click', () => ir(posicion + 1));
 

@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Archivo";
-  src: url("fuentes/archivo.woff2") format("woff2");
+  src: url("../fuentes/archivo.woff2") format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
   font-display: swap;
@@ -151,7 +151,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog input { width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; font-size: 16px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); }
 dialog .fila { justify-content: flex-end; margin-bottom: 0; }
 
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .barra { padding-inline: 8px; }
   .acciones { gap: 2px; }
   .icono { width: 34px; }
