@@ -1,0 +1,59 @@
+# Arma las apps de Mac, Windows y Linux, prueba que abran y las publica en Releases.
+# Corre solo cuando cambia nativo/escritorio. Para una versión nueva, sube "version" en su package.json
+# y el número en descargas/versiones.json.
+name: Apps de escritorio
+on:
+  push:
+    branches: [main]
+    paths: ['nativo/escritorio/**', '.github/workflows/apps.yml']
+  workflow_dispatch:
+concurrency: { group: apps, cancel-in-progress: true }
+permissions: { contents: read }
+
+jobs:
+  armar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { so: macos-latest, plataforma: --mac }
+          - { so: windows-latest, plataforma: --win }
+          - { so: ubuntu-latest, plataforma: --linux }
+    runs-on: ${{ matrix.so }}
+    defaults: { run: { shell: bash, working-directory: nativo/escritorio } }
+    env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, package-manager-cache: false }
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.plataforma }} --publish never
+      - name: Probar que abre
+        timeout-minutes: 5
+        run: |
+          export REVELA_PRUEBA="$PWD/dist/prueba.json"; mkdir -p dist; c=0
+          case "$RUNNER_OS" in
+            macOS) codesign --verify --deep --strict dist/mac-arm64/Revela.app && codesign --verify --deep --strict dist/mac/Revela.app; dist/mac-arm64/Revela.app/Contents/MacOS/Revela || c=$? ;;
+            Windows) export REVELA_PRUEBA="$(cygpath -w "$REVELA_PRUEBA")"; dist/win-unpacked/Revela.exe || c=$? ;;
+            Linux) xvfb-run -a dist/linux-unpacked/revela --no-sandbox || c=$? ;;
+          esac
+          cat dist/prueba.json; ls -l dist; exit $c
+      - uses: actions/upload-artifact@v4
+        with: { name: 'apps-${{ matrix.so }}', path: "nativo/escritorio/dist/Revela-*.*\n!nativo/escritorio/dist/*.blockmap", if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'prueba-${{ matrix.so }}', path: nativo/escritorio/dist/prueba.* }
+
+  publicar:
+    needs: armar
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { pattern: 'apps-*', path: salida, merge-multiple: true }
+      - run: |
+          v="v$(jq -r .version nativo/escritorio/package.json)"; cp descargas/Revela.apk salida/Revela-android.apk; ls -l salida
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "Revela ${v#v}" --notes "Fotos y video con look de película. Elige el archivo de tu equipo o descárgala desde https://hebexort771.github.io/Revela/#instalar"
+          gh release upload "$v" salida/* --clobber

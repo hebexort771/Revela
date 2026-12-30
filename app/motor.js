@@ -1,16 +1,16 @@
-/* Motor de imagen de Revela (WebGL2).
+/* Motor de imagen de Revela (WebGL2). Sirve para fotos y para cada cuadro de un video.
    Etapas: color -> suavidad -> movimiento -> resplandor -> composición con grano.
    Todos los tamaños son relativos a la foto, así la vista previa y el archivo final coinciden. */
 (function () {
   'use strict';
 
   const VERT = `#version 300 es
-  in vec2 p; out vec2 uv; uniform float voltear;
-  void main(){ uv = p*.5+.5; if(voltear>.5) uv.y = 1.-uv.y; gl_Position = vec4(p,0.,1.); }`;
+  in vec2 p; out vec2 uv; out vec2 uvE; uniform float voltear;
+  void main(){ uv = p*.5+.5; if(voltear>.5) uv.y = 1.-uv.y; uvE = uv; gl_Position = vec4(p,0.,1.); }`;
 
   const CAB = `#version 300 es
   precision highp float; precision highp sampler3D;
-  in vec2 uv; out vec4 sal;
+  in vec2 uv, uvE; out vec4 sal;
   const vec3 LUMA = vec3(.2126,.7152,.0722);
   `;
 
@@ -115,6 +115,7 @@
 
   const FINAL = CAB + `
   uniform sampler2D t, h1, h2, h3, d, s;
+  uniform float tiempo, polvo, rayas, vhs, fuga, fugaTono, brillo;
   uniform float nitidez, claridad, difusion, destello, destelloTono, aberracion, mono;
   uniform float halo, tonoHalo, lavado, vineta, grano, granoTam, semilla; uniform vec2 tam;
   vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
@@ -122,9 +123,34 @@
   float gauss(vec2 p){ return azar(p)+azar(p+71.7)+azar(p+139.3)-1.5; }
   float ruido(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(gauss(i),gauss(i+vec2(1,0)),f.x), mix(gauss(i+vec2(0,1)),gauss(i+vec2(1,1)),f.x), f.y); }
+  // Motas y pelos que caen sobre la película; cada uno dura unos cuadros
+  float mota(vec2 q, vec2 ext, float i){
+    float s = mod(floor(tiempo*7.+i*.37)*1.7+i*13.1, 991.);
+    if(azar(vec2(s+4.,i+2.)) > .12+polvo*.75) return 0.;
+    float ang = azar(vec2(i+3.,s+5.))*6.283, r = mix(.0016,.0085,pow(azar(vec2(i+11.,s)),2.5));
+    vec2 d = q-vec2(azar(vec2(i,s)),azar(vec2(s,i+7.)))*ext;
+    d = vec2(d.x*cos(ang)+d.y*sin(ang), d.y*cos(ang)-d.x*sin(ang));
+    if(azar(vec2(s+2.,i)) < .34){
+      float L = max(r,.003)*7.; d.y -= sin(d.x/L*2.3+i)*L*.35;
+      return (1.-smoothstep(.0005,.0013,abs(d.y)))*(1.-smoothstep(L*.8,L,abs(d.x)))*.8;
+    }
+    d.x *= mix(.4,1.,azar(vec2(i,s+9.))); d += ruido(q*240.+i)*.3*r;
+    return 1.-smoothstep(r*.7,r*1.05,length(d));
+  }
   void main(){
+    vec2 uv = uvE;
+    if(vhs>0.){
+      float f = floor(uv.y*260.), b = fract(uv.y*.7-tiempo*.13);
+      uv.x += (azar(vec2(f,mod(floor(tiempo*24.),719.)))-.5)*.0026*vhs;
+      uv.x += smoothstep(0.,.03,b)*smoothstep(.07,.03,b)*(azar(vec2(f,mod(floor(tiempo*24.),719.)+3.))-.5)*.06*vhs;
+    }
     vec2 centro = uv-.5, corr = centro*dot(centro,centro)*aberracion*.028;
     vec3 a = vec3(texture(t,uv-corr).r, texture(t,uv).g, texture(t,uv+corr).b);
+    if(vhs>0.){
+      vec3 cr = vec3(0.); for(int i=-3;i<=3;i++) cr += texture(t,uv+vec2(float(i)*.0035+.004,0.)).rgb; cr /= 7.;
+      a = mix(a, vec3(dot(a,LUMA))+(cr-dot(cr,LUMA))*1.15, vhs);
+      a *= 1.-.09*vhs*(.5+.5*sin(uv.y*260.*6.283))*step(500.,tam.y);
+    }
     if(nitidez>0.){
       vec2 e = max(vec2(max(tam.x,tam.y)/2200.),1.)/tam;
       vec3 v = (texture(t,uv+vec2(e.x,0.)).rgb+texture(t,uv-vec2(e.x,0.)).rgb+texture(t,uv+vec2(0.,e.y)).rgb+texture(t,uv-vec2(0.,e.y)).rgb)*.25;
@@ -138,7 +164,13 @@
       a = mix(a, 1.-(1.-a)*(1.-nie*.85), difusion*.62);
       a = mix(a, bor, difusion*.10);
     }
-    vec3 c = pow(a, vec3(2.2));
+    vec3 c = pow(a, vec3(2.2))*brillo;
+    if(fuga>0.){
+      vec2 z = vec2(uv.x,uv.y);
+      float f = smoothstep(.85,0.,length((z-vec2(1.08+.12*sin(tiempo*.53),.3+.28*sin(tiempo*.37)))*vec2(1.25,.75)))
+              + .7*smoothstep(.5,0.,length((z-vec2(-.08+.08*sin(tiempo*.41+2.),.75+.2*sin(tiempo*.29)))*vec2(1.4,.8)));
+      c = 1.-(1.-clamp(c,0.,1.))*exp(-(puro(fugaTono)*.9+.1)*f*f*fuga*1.7);
+    }
     if(destello>0.) c = 1.-(1.-clamp(c,0.,1.))*exp(-texture(s,uv).rgb*(puro(destelloTono)*.85+.15)*destello*2.6);
     if(halo>0.){
       vec3 k = pow(puro(tonoHalo),vec3(1.6))*vec3(1.,.8,.8)+vec3(0.,.02,.01);
@@ -158,6 +190,14 @@
       float n = ruido(p)*.8 + ruido(p*.47+9.)*.45;
       vec3 cr = vec3(ruido(p+31.), ruido(p+57.), ruido(p+83.))*.28;
       g += (n+cr)*grano*visible*.17*(1.15-.75*l);
+    }
+    if(polvo>0. || rayas>0.){
+      vec2 ext = tam/max(tam.x,tam.y), q = uvE*ext;
+      if(polvo>0.) for(int i=0;i<9;i++){ float m = mota(q,ext,float(i)); g = i==4 ? mix(g, max(g,vec3(.78,.77,.74)), m*.7) : mix(g, vec3(.055,.05,.055), m*.86); }
+      if(rayas>0.) for(int i=0;i<4;i++){
+        float s = mod(floor(tiempo*(3.+float(i)))+float(i)*17., 883.);
+        if(azar(vec2(s,3.+float(i))) < rayas*.8){ float x = azar(vec2(s*.5+float(i),8.))+.0012*sin(uvE.y*9.+s); g += (1.-smoothstep(.0003,.0011,abs(uvE.x-x)))*rayas*.3*(.6+.4*ruido(vec2(s,uvE.y*30.))); }
+      }
     }
     sal = vec4(clamp(g,0.,1.),1.);
   }`;
@@ -214,6 +254,15 @@
       this.foto = { t, ancho, alto };
     }
 
+    // Cuadro de video: reutiliza la textura para no perder tiempo en cada cuadro
+    ponerCuadro(fuente, ancho, alto) {
+      const gl = this.gl, f = this.foto;
+      if (!f || !f.video) { if (f) gl.deleteTexture(f.t); this.foto = { t: this.textura(gl.TEXTURE_2D), video: true }; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.foto.t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
+      this.foto.ancho = ancho; this.foto.alto = alto;
+    }
+
     subirLut({ n, datos }) {
       const gl = this.gl, t = this.textura(gl.TEXTURE_3D), v = new Float32Array(n * n * n * 4);
       for (let i = 0, j = 0; i < datos.length; i += 3) { v[j++] = datos[i]; v[j++] = datos[i + 1]; v[j++] = datos[i + 2]; v[j++] = 1; }
@@ -265,8 +314,15 @@
     }
 
     /* v: valores efectivos, geo: recorte, curva: Float32Array(1024), lut: {t,n} */
-    dibujar(w, h, v, geo, curva, lut, lutMezcla) {
-      const gl = this.gl;
+    dibujar(w, h, v, geo, curva, lut, lutMezcla, tiempo = 0) {
+      const gl = this.gl, paso = Math.floor(tiempo * 24) % 4096;
+      const onda = (a, b) => Math.sin(paso * a) * .6 + Math.sin(paso * b + 1.3) * .4;
+      let corte = geo.corte;
+      if (v.vibracion > 0 && tiempo > 0) {
+        // La película tiembla en el proyector: se acerca apenas para no mostrar el borde
+        const k = v.vibracion / 100 * .012, [x, y, cw, ch] = corte;
+        corte = [x + cw * (k + k * .45 * onda(.9, 2.3)), y + ch * (k + k * .9 * onda(1.7, .61)), cw * (1 - 2 * k), ch * (1 - 2 * k)];
+      }
       if (this.lienzo.width !== w) this.lienzo.width = w;
       if (this.lienzo.height !== h) this.lienzo.height = h;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texCurva);
@@ -277,7 +333,7 @@
 
       let a = this.destino('a', w, h), b = this.destino('b', w, h);
       this.pasar('COLOR', a, {
-        corte: geo.corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0,
+        corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0,
         exposicion: v.exposicion, contraste: v.contraste / P, luces: v.luces / P, sombras: v.sombras / P,
         blancos: v.blancos / P, negros: v.negros / P, temperatura: v.temperatura / P, tinte: v.tinte / P,
         intensidad: v.intensidad / P, saturacion: v.saturacion / P, densidad: v.densidad / P, hsl,
@@ -326,7 +382,9 @@
         halo: usar ? v.halo / P * 2.4 : 0, tonoHalo: v.haloTono, nitidez: v.nitidez / P, claridad: v.claridad / P, difusion: v.difusion / P,
         destello: v.destello / P, destelloTono: v.destelloTono, aberracion: v.aberracion / P, mono: v.saturacion <= -99 ? 1 : 0,
         lavado: v.lavado / P, vineta: v.vineta / P,
-        grano: v.grano / P, granoTam: v.granoTam / P, semilla: 17, tam: [w, h]
+        grano: v.grano / P, granoTam: v.granoTam / P, semilla: 17 + (paso * 37.31) % 613, tam: [w, h],
+        tiempo: tiempo % 600, polvo: v.polvo / P, rayas: v.rayas / P, vhs: v.vhs / P, fuga: v.fuga / P, fugaTono: v.fugaTono,
+        brillo: tiempo > 0 ? 1 + v.parpadeo / P * .3 * onda(2.9, 4.7) : 1
       }, { t: a.t, ...q });
     }
   }

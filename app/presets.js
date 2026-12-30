@@ -12,12 +12,13 @@
     gsTono: 170, gsSat: 0, gmTono: 170, gmSat: 0, glTono: 32, glSat: 0,
     halo: 0, haloTam: 50, haloTono: 14, umbral: 68,
     nitidez: 0, claridad: 0, densidad: 0, difusion: 0, destello: 0, destelloTono: 212, aberracion: 0,
-    suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, lavado: 0, vineta: 0
+    suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, lavado: 0, vineta: 0,
+    polvo: 0, rayas: 0, parpadeo: 0, vibracion: 0, vhs: 0, fuga: 0, fugaTono: 22
   };
   for (let i = 0; i < 8; i++) { NEUTRO['tono' + i] = 0; NEUTRO['sat' + i] = 0; NEUTRO['lum' + i] = 0; }
 
   // Estos describen cómo es un efecto, no cuánto se aplica: la intensidad del preset no los toca
-  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'destelloTono']);
+  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'destelloTono', 'fugaTono']);
 
   /* LUT del look nocturno: sombras verde azuladas y luces naranjas */
   function lutCine(dia) {
@@ -40,12 +41,24 @@
     return { n, datos: d };
   }
 
-  const GRUPOS = [['noche', 'Noche'], ['cine', 'Cine'], ['pelicula', 'Película'], ['byn', 'B y N']];
+  const GRUPOS = [['cinta', 'Cinta'], ['noche', 'Noche'], ['cine', 'Cine'], ['pelicula', 'Película'], ['byn', 'B y N']];
 
   /* Para agregar un preset basta con sumar una entrada aquí.
      Aparece en la app y también en la página de inicio. */
   const INCLUIDOS = [
     { id: 'original', nombre: 'Original', v: {} },
+
+    { id: 'azul', grupo: 'cinta', nombre: 'Tren azul', cuadro: true, curva: { m: [[0, 17], [44, 31], [104, 72], [170, 142], [220, 208], [255, 240]], r: [[0, 0], [30, 29], [128, 110], [255, 232]], g: [[0, 0], [30, 29], [128, 113], [255, 230]], b: [[0, 0], [30, 32], [90, 112], [160, 194], [255, 255]] },
+      v: { exposicion: -.85, luces: -12, temperatura: -26, tinte: 14, saturacion: 10, densidad: 34, sat1: 26, tono1: -16, sat2: -30, tono2: -20, tono3: 30, sat3: -72, lum3: -30, tono4: 52, sat4: 16, tono5: 20, sat5: 46, sat6: 20, glTono: 244, glSat: 34, gmTono: 241, gmSat: 30,
+        difusion: 26, suavidad: 50, grano: 74, granoTam: 42, lavado: 20, polvo: 46, parpadeo: 12, vibracion: 14 } },
+    { id: 'super8', grupo: 'cinta', nombre: 'Super 8', curva: { m: [[0, 14], [64, 62], [128, 138], [200, 214], [255, 244]], b: [[0, 10], [128, 114], [255, 206]] },
+      v: { temperatura: 16, contraste: 8, saturacion: 6, sat3: -24, gsTono: 24, gsSat: 16, glTono: 42, glSat: 26, halo: 26, umbral: 74, suavidad: 30, grano: 58, granoTam: 58, polvo: 55, rayas: 40, parpadeo: 34, vibracion: 42, fuga: 26, vineta: -44 } },
+    { id: 'vhs', grupo: 'cinta', nombre: 'VHS 94', curva: { m: [[0, 18], [64, 66], [128, 134], [200, 204], [255, 238]] },
+      v: { saturacion: 14, contraste: -6, gsTono: 262, gsSat: 18, glTono: 190, glSat: 10, suavidad: 34, aberracion: 40, vhs: 78, grano: 34, granoTam: 40, parpadeo: 8 } },
+    { id: 'proyector', grupo: 'cinta', nombre: 'Proyector 1920', curva: { m: [[0, 10], [60, 36], [128, 128], [196, 220], [255, 250]] },
+      v: { saturacion: -100, gmTono: 36, gmSat: 14, glTono: 42, glSat: 18, difusion: 24, suavidad: 26, grano: 66, granoTam: 50, polvo: 72, rayas: 72, parpadeo: 62, vibracion: 55, vineta: -58 } },
+    { id: 'fuga', grupo: 'cinta', nombre: 'Fuga de luz', curva: { m: [[0, 16], [64, 68], [128, 140], [200, 212], [255, 246]] },
+      v: { temperatura: 8, saturacion: -4, gsTono: 212, gsSat: 18, glTono: 32, glSat: 24, difusion: 22, fuga: 66, fugaTono: 18, grano: 32, polvo: 24, lavado: 20 } },
 
     { id: 'cine-noche', grupo: 'noche', nombre: 'Cine noche', lut: 'cine-noche', v: { halo: 55, umbral: 66, suavidad: 22, grano: 42, lavado: 25, vineta: -14 } },
     { id: 'dia-noche', grupo: 'noche', nombre: 'Día a noche', lut: 'dia-noche', v: { halo: 45, umbral: 60, suavidad: 20, grano: 42, lavado: 25, vineta: -22 } },
@@ -193,7 +206,7 @@
   }
 
   // Al bajar la intensidad, los efectos no pueden quedar por debajo de cero
-  const POSITIVOS = ['halo', 'suavidad', 'movimiento', 'grano', 'lavado', 'gsSat', 'gmSat', 'glSat', 'nitidez', 'densidad', 'difusion', 'destello', 'aberracion'];
+  const POSITIVOS = ['halo', 'suavidad', 'movimiento', 'grano', 'lavado', 'gsSat', 'gmSat', 'glSat', 'nitidez', 'densidad', 'difusion', 'destello', 'aberracion', 'polvo', 'rayas', 'parpadeo', 'vibracion', 'vhs', 'fuga'];
 
   // La intensidad reduce lo que aporta el preset y respeta los cambios hechos a mano
   function efectivos(v, p, f) {

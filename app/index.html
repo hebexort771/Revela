@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revela</title>
-<meta name="description" content="Editor de fotos con look de película. Usa tus presets .xmp y .cube.">
+<meta name="description" content="Editor de fotos y video con look de película.">
 <meta name="theme-color" content="#0b1211">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,7 @@
 <header class="barra">
   <strong class="marca">Revela</strong>
   <div class="acciones">
-    <button id="tema" class="icono" aria-label="Cambiar entre claro y oscuro" title="Claro u oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="lleno"/></svg></button>
+    <button id="ajustesApp" class="icono" aria-label="Ajustes y actualizaciones" title="Ajustes y actualizaciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="punto" hidden></span></button>
     <button id="deshacer" class="icono" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
     <button id="rehacer" class="icono" aria-label="Rehacer" title="Rehacer" disabled><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
     <button id="comparar" class="icono" aria-label="Mantén presionado para ver la original" title="Mantén presionado para ver la original" disabled><svg viewBox="0 0 24 24"><path d="M12 3v18M4 5h16v14H4z"/><path d="M12 5h8v14h-8z" class="lleno"/></svg></button>
@@ -29,28 +29,46 @@
 <main id="visor" class="visor">
   <div id="marco" class="marco" hidden>
     <canvas id="lienzo"></canvas>
+    <canvas id="salida" hidden></canvas>
     <canvas id="previo" aria-hidden="true"></canvas>
     <p id="rotulo" aria-hidden="true"></p>
   </div>
   <div id="vacio" class="vacio">
-    <p class="grande">Abre una foto para empezar</p>
-    <p>JPG, HEIC, RAW, TIFF, PSD y más. No sale de tu dispositivo.</p>
-    <button id="abrir2" class="principal">Abrir foto</button>
+    <p class="grande">Abre una foto o un video</p>
+    <p>Casi cualquier formato. No sale de tu dispositivo.</p>
+    <button id="abrir2" class="principal">Abrir</button>
   </div>
   <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
 </main>
+
+<section id="linea" class="linea" aria-label="Línea de tiempo" hidden>
+  <div class="mandos">
+    <button id="andar" class="icono" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="lleno si" d="M8 5.5v13l10.5-6.5z"/><path class="no" d="M9 6v12M15 6v12"/></svg></button>
+    <p class="tiempo"><span id="ahora">0:00.0</span> <span id="todo">0:00.0</span></p>
+    <button id="menos" class="icono" aria-label="Alejar la línea de tiempo"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <button id="mas" class="icono" aria-label="Acercar la línea de tiempo"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+    <button id="partir">Dividir</button>
+    <button id="sumar">Agregar</button>
+  </div>
+  <div class="carril">
+    <div id="rollo" class="rollo"><div id="carriles" class="carriles"><div id="regla" class="regla" aria-hidden="true"></div><div id="cinta" class="cinta"></div><div id="textos" class="pista" hidden></div><div id="pistaMusica" class="pista" hidden></div></div></div>
+    <span class="aguja" aria-hidden="true"></span>
+  </div>
+</section>
 
 <section class="panel" aria-label="Ajustes">
   <nav class="pestanas" role="tablist" id="pestanas"></nav>
   <div id="contenido" class="contenido" role="tabpanel"></div>
 </section>
 
-<input type="file" id="archivoFoto" accept="image/*,.heic,.heif,.hif,.avif,.jxl,.tif,.tiff,.psd,.psb,.exr,.hdr,.tga,.jp2,.dds,.qoi,.xcf,.dng,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.raf,.orf,.rw2,.pef,.srw,.raw,.rwl,.3fr,.iiq,.kdc,.dcr,.mrw,.x3f,.gpr" hidden>
+<input type="file" id="archivoFoto" multiple accept="image/*,video/*,.mkv,.avi,.wmv,.flv,.f4v,.mpg,.mpeg,.vob,.ts,.mts,.m2ts,.3gp,.ogv,.mxf,.asf,.divx,.mov,.mp4,.m4v,.webm,.dv,.rmvb,.heic,.heif,.hif,.avif,.jxl,.tif,.tiff,.psd,.psb,.exr,.hdr,.tga,.jp2,.dds,.qoi,.xcf,.dng,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.raf,.orf,.rw2,.pef,.srw,.raw,.rwl,.3fr,.iiq,.kdc,.dcr,.mrw,.x3f,.gpr" hidden>
+<input type="file" id="archivoSumar" multiple accept="image/*,video/*,audio/*,.mkv,.avi,.wmv,.flv,.mpg,.mpeg,.vob,.ts,.mts,.m2ts,.3gp,.ogv,.mxf,.heic,.heif" hidden>
+<input type="file" id="archivoAudio" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" hidden>
 <input type="file" id="archivoPreset" accept=".xmp,.cube,.json" multiple hidden>
 
 <dialog id="exportar" aria-labelledby="tituloExportar">
   <h2 id="tituloExportar">Exportar</h2>
-  <div id="destinos" class="destinos" role="radiogroup" aria-label="Para qué es la foto"></div>
+  <div id="destinos" class="destinos" role="radiogroup" aria-label="Para qué es"></div>
   <p class="medida"><span id="medida"></span></p>
   <p id="consejo" class="nota"></p>
   <div class="opciones" id="tipos" role="radiogroup" aria-label="Tipo de archivo"></div>
@@ -59,6 +77,15 @@
     <button type="button" id="compartir" hidden>Compartir</button>
   </div>
   <button type="button" class="icono cerrar" id="cerrarExportar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<dialog id="ajustes" aria-labelledby="tituloAjustes">
+  <h2 id="tituloAjustes">Revela <span id="version"></span></h2>
+  <p id="estadoVersion" class="estado-version" role="status"></p>
+  <div class="fila"><button type="button" id="buscarVersion" class="principal">Buscar actualizaciones</button><button type="button" id="instalarApp" hidden>Instalar la app</button></div>
+  <div id="novedades" class="novedades"></div>
+  <div class="fila-tema"><span>Tema</span><button type="button" id="tema">Claro u oscuro</button></div>
+  <button type="button" class="icono cerrar" id="cerrarAjustes" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 </dialog>
 
 <dialog id="dialogoNombre">
@@ -76,12 +103,15 @@
 <script src="presets.js"></script>
 <script src="formatos.js"></script>
 <script src="efectos.js"></script>
+<script src="novedades.js"></script>
+<script src="video.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 <script>
 /* Tras publicar cambios, el navegador puede tener archivos de dos versiones. Si pasa, trae los nuevos y recarga una vez. */
 (async () => {
   if (!location.protocol.startsWith('http')) return;
-  const partes = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js'];
+  const partes = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'novedades.js', 'video.js', 'editor.js', 'app.js'];
   const leer = cache => Promise.all(partes.map(f => fetch(f, { cache }).then(r => { if (!r.ok) throw 0; return r.text(); }))).then(t => t.join('\0'));
   try {
     const usada = await leer('force-cache'), nueva = await leer('no-cache');

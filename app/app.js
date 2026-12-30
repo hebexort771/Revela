@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   // Si faltan piezas, el navegador mezcló dos versiones: se traen los archivos nuevos y se recarga una vez
-  if (!window.Efectos || !window.Formatos || !window.Presets?.GRUPOS || !document.getElementById('exportar')) {
+  if (!window.Efectos || !window.Formatos || !window.Presets?.GRUPOS || !window.Video || !window.crearEditor || !window.NOVEDADES || !document.getElementById('ajustes')) {
     let intentos = 0; try { intentos = Number(sessionStorage.getItem('revela-mezcla')) || 0; sessionStorage.setItem('revela-mezcla', intentos + 1); } catch { intentos = 9; }
-    if (intentos < 3) Promise.all([location.href, 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js'].map(f => fetch(f, { cache: 'reload' }))).then(() => location.reload());
+    if (intentos < 3) Promise.all([location.href, 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'novedades.js', 'video.js', 'editor.js', 'app.js'].map(f => fetch(f, { cache: 'reload' }))).then(() => location.reload());
     return;
   }
   try { sessionStorage.removeItem('revela-mezcla'); } catch { /* sin permiso */ }
@@ -45,8 +45,8 @@
   }
 
   /* ---------- Geometría y dibujo ---------- */
-  function medidas(g) {
-    const vert = g.giro % 2, W = vert ? foto.alto : foto.ancho, H = vert ? foto.ancho : foto.alto;
+  function medidas(g, f = foto) {
+    const vert = g.giro % 2, W = vert ? f.alto : f.ancho, H = vert ? f.ancho : f.alto;
     const r = g.razon === 'original' ? W / H : Number(g.razon);
     const w = Math.min(1, r * H / W) / g.zoom, h = Math.min(1, W / r / H) / g.zoom;
     const x = Math.min(1 - w, Math.max(0, g.cx - w / 2)), y = Math.min(1 - h, Math.max(0, g.cy - h / 2));
@@ -60,7 +60,16 @@
     if (comparando) pintar(motor, lado, INCLUIDOS[0], NEUTRO, 1, estado.geo);
     else pintar(motor, lado, buscar(estado.preset), estado.v, estado.fuerza / 100, estado.geo);
   }
+  // Un cuadro de video ya editado, para la vista previa y para exportar
+  const curvas = new Map();
+  function curvaDe(p, f) { const k = p.id + f; if (!curvas.has(k)) { if (curvas.size > 40) curvas.clear(); curvas.set(k, tablaCurva(p.curva, f)); } return curvas.get(k); }
+  function graduar(c, fuente, w, h, t) {
+    const f = editor.medios.get(c.medio), l = c.look, p = comparando ? INCLUIDOS[0] : buscar(l.preset), z = comparando ? 1 : l.fuerza / 100;
+    motor.ponerCuadro(fuente, f.ancho, f.alto);
+    motor.dibujar(w, h, efectivos(comparando ? NEUTRO : l.v, p, z), medidas(l.geo, f), curvaDe(p, z), lutDe(p, motor), z, t + 1); return lienzo;
+  }
   function vista() {
+    if (editor.activo) return editor.pintar();
     const m = medidas(estado.geo), W = visor.clientWidth - 8, H = visor.clientHeight - 8, e = Math.min(W / m.ancho, H / m.alto);
     $('marco').style.width = Math.round(m.ancho * e) + 'px'; $('marco').style.height = Math.round(m.alto * e) + 'px';
     pintarActual(Math.min(1800, Math.max(m.ancho, m.alto) * e * Math.min(2, devicePixelRatio || 1)));
@@ -75,7 +84,7 @@
   let barrido;
   function barrer(nombre) {
     if (!foto) return;
-    previo.width = lienzo.width; previo.height = lienzo.height; previo.getContext('2d').drawImage(lienzo, 0, 0);
+    const o = editor.activo ? editor.lienzo : lienzo; previo.width = o.width; previo.height = o.height; previo.getContext('2d').drawImage(o, 0, 0);
     previo.style.visibility = 'visible'; barrido?.cancel(); vista();
     barrido = previo.animate({ clipPath: ['inset(0 0 0 0)', 'inset(0 0 0 100%)'] }, { duration: quieto.matches ? 1 : 620, easing: 'cubic-bezier(.6,0,.2,1)' });
     barrido.onfinish = () => { previo.style.visibility = 'hidden'; previo.width = previo.height = 1; };
@@ -87,7 +96,7 @@
   const minis = new Map();
   let turno = 0;
   async function hacerMinis(lista = todos()) {
-    if (!foto) return;
+    if (!foto) return; if (editor.activo && !fotoMini()) return;
     const t = ++turno, g = { ...estado.geo, razon: '1', zoom: 1, cx: .5, cy: .5 };
     lista = [...lista].sort((a, b) => (b.grupo === grupo) - (a.grupo === grupo));
     for (let i = 0; i < lista.length; i++) {
@@ -98,16 +107,19 @@
       if (i % 4 === 3) await new Promise(r => requestAnimationFrame(r));
     }
   }
+  // En video, las miniaturas salen del cuadro que se está viendo
+  function ponerMini(o, w, h) { const b = 420 / Math.max(w, h), d = crear('canvas', { width: Math.max(1, Math.round(w * b)), height: Math.max(1, Math.round(h * b)) }), g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, d.width, d.height); mini.ponerFoto(d, d.width, d.height); }
+  function fotoMini() { const o = editor.foto(); if (!o) return false; ponerMini(o, foto.ancho, foto.alto); return true; }
   function copiarMini(c) { const o = minis.get(c.dataset.mini); if (o) c.getContext('2d').drawImage(o, 0, 0, c.width, c.height); }
   function miniatura(id, lado = 184) { const c = crear('canvas', { width: lado, height: lado }); c.dataset.mini = id; copiarMini(c); return c; }
 
   /* ---------- Historial ---------- */
   function anotar() {
-    const s = JSON.stringify(estado); if (historial[posicion] === s) return;
+    const s = JSON.stringify(editor.activo ? editor.guardar() : estado); if (historial[posicion] === s) return;
     historial = historial.slice(0, posicion + 1); historial.push(s); if (historial.length > 80) historial.shift();
     posicion = historial.length - 1; botones();
   }
-  function ir(n) { if (n < 0 || n >= historial.length) return; posicion = n; estado = JSON.parse(historial[n]); botones(); mostrar(); refrescar(); }
+  function ir(n) { if (n < 0 || n >= historial.length) return; posicion = n; const o = JSON.parse(historial[n]); if (editor.activo) editor.restaurar(o); else estado = o; botones(); mostrar(); refrescar(); }
   function botones() {
     $('deshacer').disabled = posicion <= 0; $('rehacer').disabled = posicion >= historial.length - 1;
     $('guardar').disabled = $('comparar').disabled = !foto;
@@ -119,11 +131,11 @@
 
   function deslizador({ k, t, min = -100, max = 100, paso = 1, pista, leer, poner, base }) {
     leer ??= () => estado.v[k]; poner ??= x => (estado.v[k] = x); base ??= NEUTRO[k];
-    const id = 'a-' + k, decimales = paso < 1 ? 1 : 0;
+    const id = 'a-' + k, decimales = paso < .1 ? 2 : paso < 1 ? 1 : 0;
     const i = crear('input', { type: 'range', id, min, max, step: paso }), o = odometro();
     const caja = crear('div', { className: 'ajuste' }, crear('label', { htmlFor: id, textContent: t }), o, i);
     if (pista) i.style.setProperty('--pista', pista);
-    const ver = () => { const x = leer(), s = Math.abs(x).toFixed(decimales); o.ver((x < 0 && Number(s) ? '\u2212' : min < 0 && x > 0 ? '+' : '') + s); caja.classList.toggle('cambiado', Math.abs(x - base) > 1e-6); };
+    const ver = () => { const x = leer(), s = Math.abs(x).toFixed(decimales).replace('.', ','); o.ver((x < 0 && /[1-9]/.test(s) ? '\u2212' : min < 0 && x > 0 ? '+' : '') + s); caja.classList.toggle('cambiado', Math.abs(x - base) > 1e-6); };
     i.value = leer(); ver();
     i.addEventListener('input', () => { poner(Number(i.value)); ver(); refrescar(); });
     i.addEventListener('change', anotar);
@@ -196,6 +208,7 @@
     presets() {
       const r = [barraGrupos(), crear('div', { className: 'zona' }, ...zonaGrupo())];
       if (estado.preset !== 'original') r.push(deslizador({ k: 'fuerza', t: 'Intensidad del preset', min: 0, leer: () => estado.fuerza, poner: x => (estado.fuerza = x), base: 100 }));
+      if (editor.activo && editor.proyecto.clips.length > 1) r.push(fila(boton('Usar este look en todos los clips', editor.aTodos)));
       r.push(fila(boton('Importar presets', () => $('archivoPreset').click()), boton('Guardar como preset', guardarPreset)),
         crear('p', { className: 'nota', textContent: 'Importa .xmp de Lightroom, LUT .cube o .json de Revela.' }));
       return r;
@@ -222,6 +235,10 @@
       ];
     },
     efectos: () => [
+      titulo('Cinta y proyector'),
+      deslizador({ k: 'polvo', t: 'Polvo y pelitos', min: 0 }), deslizador({ k: 'rayas', t: 'Rayas de la cinta', min: 0 }), deslizador({ k: 'vhs', t: 'VHS', min: 0 }),
+      deslizador({ k: 'fuga', t: 'Fuga de luz', min: 0 }), deslizador({ k: 'fugaTono', t: 'Color de la fuga', min: 0, max: 360, pista: ARCO }),
+      ...(editor.activo ? [deslizador({ k: 'parpadeo', t: 'Parpadeo', min: 0 }), deslizador({ k: 'vibracion', t: 'Temblor del proyector', min: 0 })] : []),
       titulo('Resplandor de película'),
       deslizador({ k: 'halo', t: 'Cantidad', min: 0 }), deslizador({ k: 'haloTam', t: 'Tamaño', min: 0 }),
       deslizador({ k: 'haloTono', t: 'Color del resplandor', min: 0, max: 360, pista: ARCO }), deslizador({ k: 'umbral', t: 'Desde qué brillo aparece', min: 20 }),
@@ -241,30 +258,41 @@
       return [o,
         deslizador({ k: 'zoom', t: 'Acercar', min: 1, max: 4, paso: .1, leer: () => g.zoom, poner: x => (g.zoom = x), base: 1 }),
         fila(boton('Girar', () => cambiar({ giro: (g.giro + 1) % 4, cx: .5, cy: .5 })), boton('Reflejar', () => cambiar({ espejo: !g.espejo })), boton('Restablecer', () => cambiar({ ...GEO }))),
-        crear('p', { className: 'nota', textContent: 'Arrastra la foto para elegir qué parte se ve.' })];
+        crear('p', { className: 'nota', textContent: editor.activo ? 'Es el recorte de este clip. Arrastra el video para elegir qué parte se ve.' : 'Arrastra la foto para elegir qué parte se ve.' })];
     }
   };
-  const PESTANAS = [['presets', 'Presets'], ['luz', 'Luz'], ['color', 'Color'], ['efectos', 'Efectos'], ['recorte', 'Recorte']];
+  const DE_FOTO = [['presets', 'Presets'], ['luz', 'Luz'], ['color', 'Color'], ['efectos', 'Efectos'], ['recorte', 'Recorte']];
+  const DE_VIDEO = [['clip', 'Clip'], ...DE_FOTO.slice(0, 4), ['texto', 'Texto'], ['audio', 'Audio'], ['recorte', 'Recorte']];
+  let PESTANAS = DE_FOTO;
 
   function mostrar() {
+    if (!PESTANAS.some(x => x[0] === pestana)) pestana = 'presets';
     const misma = contenido.dataset.vista === pestana, arriba = misma ? contenido.scrollTop : 0;
-    contenido.replaceChildren(...VISTAS[pestana]()); contenido.dataset.vista = pestana; contenido.scrollTop = arriba;
-    [...$('pestanas').querySelectorAll('button')].forEach((b, i) => { const s = b.dataset.p === pestana; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; if (s) $('pestanas').style.setProperty('--activa', i); });
-    lienzo.classList.toggle('recortando', pestana === 'recorte');
+    contenido.replaceChildren(...(VISTAS[pestana] || editor.VISTAS[pestana])()); contenido.dataset.vista = pestana; contenido.scrollTop = arriba;
+    for (const b of $('pestanas').children) { const s = b.dataset.p === pestana; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; if (s) subrayar(b, misma); }
+    $('marco').classList.toggle('recortando', pestana === 'recorte' || pestana === 'texto');
     if (pestana === 'presets') alMontar(!misma);
     if (!misma) animar(contenido, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
   }
-  for (const [p, t] of PESTANAS) { const b = boton(t, () => { if (pestana !== p) { pestana = p; mostrar(); } }); b.dataset.p = p; b.setAttribute('role', 'tab'); $('pestanas').append(b); }
+  function subrayar(b, quedo) {
+    const n = $('pestanas'); n.style.setProperty('--x', b.offsetLeft + 'px'); n.style.setProperty('--w', b.offsetWidth); n.style.setProperty('--y', b.offsetTop + b.offsetHeight - 46 + 'px');
+    if (!quedo && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2, behavior: quieto.matches ? 'instant' : 'smooth' });
+  }
+  function irA(p) { if (pestana !== p) { pestana = p; mostrar(); if (editor.activo) editor.pintar(); } }
+  function armarPestanas(l) {
+    PESTANAS = l; $('pestanas').replaceChildren(...l.map(([p, t]) => { const b = boton(t, () => irA(p)); b.dataset.p = p; b.setAttribute('role', 'tab'); return b; }));
+  }
+  new ResizeObserver(() => { const b = $('pestanas').querySelector('[aria-selected=true]'); if (b) subrayar(b, true); }).observe($('pestanas'));
   $('pestanas').addEventListener('keydown', e => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
     const i = (PESTANAS.findIndex(x => x[0] === pestana) + d + PESTANAS.length) % PESTANAS.length;
-    pestana = PESTANAS[i][0]; mostrar(); $('pestanas').children[i].focus();
+    irA(PESTANAS[i][0]); $('pestanas').children[i].focus();
   });
 
   /* ---------- Acciones de presets ---------- */
   function aplicar(id) {
     const p = buscar(id), antes = estado.preset; estado.preset = p.id; estado.fuerza = 100; estado.v = { ...p.v }; anotar();
-    if (foto) barrer(p.nombre);
+    if (foto) { barrer(p.nombre); if (editor.activo && p.cuadro) avisar('El estilo original usa un cuadro 3:4 sobre negro.', { accion: 'Ponerlo', alTocar: editor.cuadro34 }); }
     // Se actualiza en el sitio para no cortar el movimiento del carrusel
     const lista = [...contenido.querySelectorAll('[data-id]')], i = lista.findIndex(b => b.dataset.id === p.id);
     if (pestana !== 'presets' || i < 0 || (antes === 'original') !== (id === 'original')) mostrar();
@@ -323,6 +351,14 @@
   }
 
   /* ---------- Abrir fotos ---------- */
+  const seguro = () => !editor.activo || !editor.sucio || confirm('Vas a cerrar el video que estás editando. Lo que no exportaste se pierde. ¿Seguimos?');
+  async function abrirArchivos(l) {
+    if (!l.length || !seguro()) return;
+    // Un video, o varios archivos juntos, abren el editor de video
+    if (l.some(window.Video.esVideo) || l.length > 1) { const antes = estado; if (!await editor.empezar(l)) estado = antes; return; }
+    if (editor.activo) { editor.salir(); estado = lookNuevo(); foto = null; armarPestanas(DE_FOTO); document.body.classList.remove('en-video'); }
+    abrirFoto(l[0]);
+  }
   async function abrirFoto(f) {
     if (!f) return;
     let espera; const alEsperar = () => { espera = avisar('Abriendo el formato. La primera vez tarda un poco más.', { fijo: true }); };
@@ -331,8 +367,7 @@
       const a = Math.min(1, motor.maximo / Math.max(r.ancho, r.alto)), c = crear('canvas', { width: Math.round(r.ancho * a), height: Math.round(r.alto * a) }), g = c.getContext('2d');
       g.imageSmoothingQuality = 'high'; g.drawImage(r.fuente, 0, 0, c.width, c.height);
       motor.liberar(); motor.ponerFoto(c, c.width, c.height);
-      const b = 420 / Math.max(c.width, c.height), d = crear('canvas', { width: Math.max(1, Math.round(c.width * b)), height: Math.max(1, Math.round(c.height * b)) }), h = d.getContext('2d');
-      h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, d.width, d.height); mini.ponerFoto(d, d.width, d.height);
+      ponerMini(c, c.width, c.height);
       foto = { ancho: c.width, alto: c.height, nombre: f.name ? f.name.replace(/\.[^.]+$/, '') : 'foto' }; c.width = c.height = 0;
       estado.geo = { ...GEO }; historial = []; posicion = -1; anotar();
       $('vacio').hidden = true; $('marco').hidden = false; botones(); mostrar(); vista(); hacerMinis();
@@ -342,8 +377,17 @@
   }
 
   function entregar(blob, nombre) {
+    // En la app de Android el archivo va directo a la galería
+    if (window.RevelaAndroid) return guardarEnAndroid(blob, nombre);
     const a = crear('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  const compartirArchivo = f => window.RevelaAndroid ? guardarEnAndroid(f, f.name, true) : navigator.share({ files: [f] });
+  async function guardarEnAndroid(blob, nombre, compartir) {
+    const n = window.RevelaAndroid, id = n.abrir(nombre, blob.type || 'application/octet-stream'); if (!id) throw new Error('permiso');
+    for (let i = 0; i < blob.size; i += 786432) { const b = new Uint8Array(await blob.slice(i, i + 786432).arrayBuffer()); let s = ''; for (let k = 0; k < b.length; k += 8192) s += String.fromCharCode(...b.subarray(k, k + 8192)); if (!n.escribir(id, btoa(s))) throw new Error('espacio'); }
+    n.cerrar(id, !!compartir);
   }
 
   /* ---------- Exportar ----------
@@ -359,6 +403,32 @@
   let destino = DESTINOS[memoria.leer('destino')] ? memoria.leer('destino') : 'maxima', tipo = memoria.leer('tipo') === 'png' ? 'png' : 'jpeg';
   const medida = odometro('grande'); $('medida').append(medida);
 
+  const TAMANOS = { 1280: ['HD', '720p'], 1920: ['Full HD', '1080p'], 3840: ['4K', '2160p'] };
+  let tamano = TAMANOS[memoria.leer('tamano')] ? Number(memoria.leer('tamano')) : 1920, fps = [24, 30, 60].includes(Number(memoria.leer('fps'))) ? Number(memoria.leer('fps')) : 30;
+  function verPlanVideo() {
+    const [w, h] = editor.medidaFinal(tamano), s = editor.dura(), mb = Math.min(60e6, Math.max(3e6, w * h * fps * .24)) * s / 8e6;
+    medida.ver(`${w} × ${h}`); $('medida').setAttribute('aria-label', `${w} por ${h} píxeles`);
+    const crece = tamano > editor.ladoFuente() * 1.2;
+    $('consejo').textContent = `${Math.round(s)} s, hasta ${Math.max(1, Math.round(mb))} MB. ` + (crece ? 'Tus clips son más pequeños, así que este tamaño no agrega detalle.' : tamano === 1920 ? 'Es la medida que usan TikTok, Reels y Shorts.' : tamano === 3840 ? 'Tarda bastante más. Mejor en computadora.' : 'Más rápido y liviano para enviar.');
+    for (const b of $('destinos').children) b.setAttribute('aria-checked', Number(b.dataset.d) === tamano);
+    for (const b of $('tipos').children) b.setAttribute('aria-checked', Number(b.dataset.t) === fps);
+  }
+  async function sacarVideo(compartir) {
+    const b = $('descargar'), t = b.querySelector('.texto'); if (b.disabled) return; b.disabled = $('compartir').disabled = true; $('exportar').classList.add('exportando');
+    for (const x of $('exportar').querySelectorAll('.destinos button, #tipos button')) x.disabled = true;
+    try {
+      const r = await editor.exportar({ lado: tamano, fps, alAvanzar: (k, queda) => { b.style.setProperty('--k', k); t.textContent = `${Math.round(k * 100)} %`; if (queda !== null) $('consejo').textContent = queda > 60 ? `Quedan unos ${Math.ceil(queda / 60)} min. No cierres la app.` : `Quedan unos ${Math.max(1, Math.ceil(queda))} s. No cierres la app.`; } });
+      if (r) {
+        const nombre = `${limpio(editor.nombre())}-revela.${r.ext}`, f = new File([r.blob], nombre, { type: r.blob.type });
+        if (compartir) await compartirArchivo(f).catch(e => { if (e.name !== 'AbortError') { entregar(f, nombre); avisar('No se abrió Compartir, así que el video se descargó.'); } }); else await entregar(f, nombre);
+        b.classList.add('hecho'); await new Promise(z => setTimeout(z, 1100)); $('exportar').close();
+        if (!compartir) avisar(`Listo: ${nombre}, ${(f.size / 1e6).toFixed(1).replace('.', ',')} MB.`);
+        if (!r.compatible) avisar('Este navegador no pudo usar H.264. Si una red no acepta el video, expórtalo desde la app instalada o Chrome.');
+      }
+    } catch (e) { console.warn('Revela: exportar', e); avisar(e.message === 'codec' ? 'Este navegador no puede crear video en ese tamaño. Prueba uno menor, o usa la app instalada o Chrome.' : 'No se pudo exportar el video. Prueba con un tamaño menor.'); }
+    b.classList.remove('hecho'); b.style.removeProperty('--k'); t.textContent = 'Descargar'; b.disabled = $('compartir').disabled = false; $('exportar').classList.remove('exportando'); motor.liberar();
+  }
+
   function planear() {
     const d = DESTINOS[destino], m = medidas(estado.geo), r0 = m.ancho / m.alto, r = Math.min(d.max || 99, Math.max(d.min || 0, r0));
     const encaja = Math.abs(r - r0) / r0 > .012;
@@ -368,18 +438,26 @@
     return { d, w, h, r0, encaja };
   }
   function verPlan() {
-    if (!foto) return; const { d, w, h, encaja } = planear();
+    if (!foto) return; if (editor.activo) return verPlanVideo(); const { d, w, h, encaja } = planear();
     medida.ver(`${w} × ${h}`); $('medida').setAttribute('aria-label', `${w} por ${h} píxeles`);
     $('consejo').textContent = (encaja ? 'La foto va completa sobre un fondo difuminado. Para llenar el cuadro, usa Recorte. ' : '') + d.consejo;
     for (const b of $('destinos').children) b.setAttribute('aria-checked', b.dataset.d === destino);
     for (const b of $('tipos').children) b.setAttribute('aria-checked', b.dataset.t === tipo);
   }
-  for (const [k, d] of Object.entries(DESTINOS)) {
-    const s = crear('span', { className: 'forma' }); s.style.aspectRatio = d.forma;
-    const b = crear('button', { type: 'button' }, crear('span', { className: 'caja' }, s), d.t); b.dataset.d = k; b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => { destino = k; memoria.poner('destino', k); verPlan(); }); $('destinos').append(b);
+  function armarExportar() {
+    const video = editor.activo, carta = (k, t, forma, tocar) => { const s = crear('span', { className: 'forma' }); s.style.aspectRatio = forma; const b = crear('button', { type: 'button' }, crear('span', { className: 'caja' }, s), t); b.dataset.d = k; b.setAttribute('role', 'radio'); b.addEventListener('click', tocar); return b; };
+    const ficha = (k, t, tocar) => { const b = boton(t, tocar); b.dataset.t = k; b.setAttribute('role', 'radio'); return b; };
+    $('destinos').classList.toggle('tres', video);
+    if (video) {
+      const [w, h] = editor.medidaFinal(1000);
+      $('destinos').replaceChildren(...Object.entries(TAMANOS).map(([k, [t, x]]) => carta(k, `${t} ${x}`, w / h, () => { tamano = Number(k); memoria.poner('tamano', k); verPlan(); })));
+      $('tipos').replaceChildren(...[[24, '24 cuadros, cine'], [30, '30 cuadros'], [60, '60 cuadros']].map(([k, t]) => ficha(k, t, () => { fps = k; memoria.poner('fps', k); verPlan(); })));
+    } else {
+      $('destinos').replaceChildren(...Object.entries(DESTINOS).map(([k, d]) => carta(k, d.t, d.forma, () => { destino = k; memoria.poner('destino', k); verPlan(); })));
+      $('tipos').replaceChildren(...[['jpeg', 'JPG'], ['png', 'PNG sin pérdida']].map(([k, t]) => ficha(k, t, () => { tipo = k; memoria.poner('tipo', k); verPlan(); })));
+    }
+    verPlan();
   }
-  for (const [k, t] of [['jpeg', 'JPG'], ['png', 'PNG sin pérdida']]) { const b = boton(t, () => { tipo = k; memoria.poner('tipo', k); verPlan(); }); b.dataset.t = k; b.setAttribute('role', 'radio'); $('tipos').append(b); }
 
   // Reduce por mitades para conservar el detalle
   function reducir(o, w, h) {
@@ -420,11 +498,12 @@
   }
 
   async function sacar(compartir) {
+    if (editor.activo) return sacarVideo(compartir);
     const b = $('descargar'); if (b.disabled) return; b.disabled = $('compartir').disabled = true; b.classList.add('trabajando');
     await new Promise(r => setTimeout(r, 60));
     try {
       const f = await producir();
-      if (compartir) await navigator.share({ files: [f] }); else entregar(f, f.name);
+      if (compartir) await compartirArchivo(f); else await entregar(f, f.name);
       b.classList.remove('trabajando'); b.classList.add('hecho'); await new Promise(r => setTimeout(r, 1100)); $('exportar').close();
       if (!compartir) avisar(`Lista: ${f.name}, ${(f.size / 1e6).toFixed(1).replace('.', ',')} MB.`);
     } catch (e) {
@@ -435,14 +514,15 @@
 
   /* ---------- Eventos ---------- */
   for (const id of ['abrir', 'abrir2']) $(id).addEventListener('click', () => $('archivoFoto').click());
-  $('archivoFoto').addEventListener('change', e => { abrirFoto(e.target.files[0]); e.target.value = ''; });
+  $('archivoFoto').addEventListener('change', e => { abrirArchivos([...e.target.files]); e.target.value = ''; });
   $('archivoPreset').addEventListener('change', e => { importar([...e.target.files]); e.target.value = ''; });
   $('cancelarNombre').addEventListener('click', () => $('dialogoNombre').close('no'));
-  $('guardar').addEventListener('click', () => { verPlan(); $('exportar').showModal(); });
-  $('cerrarExportar').addEventListener('click', () => $('exportar').close());
-  $('exportar').addEventListener('click', e => { if (e.target === $('exportar')) $('exportar').close(); });
+  $('guardar').addEventListener('click', () => { if (editor.activo) editor.parar(); armarExportar(); $('exportar').showModal(); });
+  const cerrarExportar = () => { if (editor.ocupado) editor.cancelar(); $('exportar').close(); };
+  $('cerrarExportar').addEventListener('click', cerrarExportar); $('exportar').addEventListener('cancel', () => editor.ocupado && editor.cancelar());
+  $('exportar').addEventListener('click', e => { if (e.target === $('exportar') && !editor.ocupado) $('exportar').close(); });
   $('descargar').addEventListener('click', () => sacar(false)); $('compartir').addEventListener('click', () => sacar(true));
-  $('compartir').hidden = !navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
+  $('compartir').hidden = !window.RevelaAndroid && !navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
   $('deshacer').addEventListener('click', () => ir(posicion - 1)); $('rehacer').addEventListener('click', () => ir(posicion + 1));
 
   const comparar = x => { if (comparando !== x) { comparando = x; refrescar(); } };
@@ -457,35 +537,53 @@
   });
 
   let arrastre = null;
-  lienzo.addEventListener('pointerdown', e => {
+  const marco = $('marco');
+  marco.addEventListener('pointerdown', e => {
+    if (pestana === 'texto' && editor.activo) { if (editor.arrastrarTexto(e)) e.preventDefault(); return; }
     if (pestana !== 'recorte') return;
     const [x, y, w, h] = medidas(estado.geo).corte;
-    arrastre = { px: e.clientX, py: e.clientY, cx: x + w / 2, cy: y + h / 2, w, h }; lienzo.setPointerCapture(e.pointerId);
+    arrastre = { px: e.clientX, py: e.clientY, cx: x + w / 2, cy: y + h / 2, w, h }; marco.setPointerCapture(e.pointerId);
   });
-  lienzo.addEventListener('pointermove', e => {
+  marco.addEventListener('pointermove', e => {
     if (!arrastre) return;
     const a = arrastre, lim = (c, t) => Math.min(1 - t / 2, Math.max(t / 2, c));
-    estado.geo.cx = lim(a.cx - (e.clientX - a.px) / lienzo.clientWidth * a.w, a.w); estado.geo.cy = lim(a.cy - (e.clientY - a.py) / lienzo.clientHeight * a.h, a.h); refrescar();
+    estado.geo.cx = lim(a.cx - (e.clientX - a.px) / marco.clientWidth * a.w, a.w); estado.geo.cy = lim(a.cy - (e.clientY - a.py) / marco.clientHeight * a.h, a.h); refrescar();
   });
-  for (const ev of ['pointerup', 'pointercancel']) lienzo.addEventListener(ev, () => { if (arrastre) { arrastre = null; anotar(); } });
+  for (const ev of ['pointerup', 'pointercancel']) marco.addEventListener(ev, () => { if (arrastre) { arrastre = null; anotar(); } });
 
   addEventListener('dragover', e => { e.preventDefault(); visor.classList.add('soltando'); });
   addEventListener('dragleave', e => { if (!e.relatedTarget) visor.classList.remove('soltando'); });
   addEventListener('drop', e => { e.preventDefault(); visor.classList.remove('soltando'); recibir([...e.dataTransfer.files]); });
   addEventListener('paste', e => recibir([...(e.clipboardData?.files || [])]));
   function recibir(l) {
-    const p = l.filter(f => /\.(xmp|cube|json)$/i.test(f.name)), i = l.find(f => !p.includes(f));
-    if (i) abrirFoto(i); if (p.length) importar(p);
+    const p = l.filter(f => /\.(xmp|cube|json)$/i.test(f.name)), i = l.filter(f => !p.includes(f));
+    if (i.length) { if (editor.activo) editor.agregar(i); else abrirArchivos(i.filter(f => !window.Video.esAudio(f))); } if (p.length) importar(p);
   }
+  // Las apps instaladas entregan aquí los archivos que se abren desde el sistema
+  window.recibirArchivos = l => { const p = [...l]; if (p.every(f => /\.(xmp|cube|json)$/i.test(f.name))) importar(p); else abrirArchivos(p); };
 
   lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); avisar('El dispositivo se quedó sin memoria gráfica.', { fijo: true, accion: 'Recargar', alTocar: () => location.reload() }); });
   new ResizeObserver(refrescar).observe(visor);
+
+  /* ---------- Editor de video ---------- */
+  const lookNuevo = () => ({ preset: 'original', fuerza: 100, v: { ...NEUTRO }, geo: { ...GEO } });
+  const editor = window.crearEditor({
+    crear, boton, fila, titulo, deslizador, avisar, animar, graduar, medir: c => { const q = medidas(c.look.geo, editor.medios.get(c.medio)); return q.ancho / q.alto; }, anotar, mostrar, irA, lookNuevo,
+    pestana: () => pestana, deshacer: () => ir(posicion - 1), liberar: () => motor.liberar(),
+    usarLook(l, m) { const otro = estado !== l; estado = l; foto = { ancho: m.ancho, alto: m.alto, nombre: m.nombre.replace(/\.[^.]+$/, ''), video: true }; if (otro) { clearTimeout(relojMini); relojMini = setTimeout(() => editor.activo && hacerMinis(), 350); } },
+    alEmpezar(l, m) {
+      motor.liberar(); this.usarLook(l, m); historial = []; posicion = -1; document.body.classList.add('en-video'); armarPestanas(DE_VIDEO); pestana = 'presets';
+      if (pedido) { Object.assign(l, { preset: pedido.id, v: { ...pedido.v } }); }
+      $('vacio').hidden = true; $('marco').hidden = false; botones(); animar($('marco'), [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 520 });
+    }
+  });
+  let relojMini;
 
   /* ---------- Inicio ---------- */
   // La página de inicio puede abrir la app con un look elegido: app/?look=vapor
   const pedido = INCLUIDOS.find(p => p.grupo && p.id === new URLSearchParams(location.search).get('look'));
   if (pedido) { grupo = pedido.grupo; estado.preset = pedido.id; estado.v = { ...pedido.v }; }
-  botones(); mostrar();
+  armarPestanas(DE_FOTO); botones(); mostrar();
   almacen.todos().then(l => {
     let orden = []; try { orden = JSON.parse(memoria.leer('orden')) || []; } catch { /* sin orden guardado */ }
     const pos = p => { const i = orden.indexOf(p.id); return i < 0 ? 1e6 : i; };
@@ -493,26 +591,60 @@
     if (l.length) { mostrar(); hacerMinis(mios); }
   }).catch(() => {});
 
-  /* ---------- Actualizaciones ----------
+  /* ---------- Ajustes y actualizaciones ----------
      Compara los archivos publicados con los que se cargaron al abrir.
-     Basta con subir los cambios a GitHub: no hay que cambiar un número de versión. */
+     Basta con subir los cambios a GitHub. Para contar qué cambió, agrega una entrada en novedades.js. */
+  const NOV = window.NOVEDADES, enApp = !!window.RevelaApp || !!window.RevelaAndroid, instalada = enApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const num = odometro(); $('version').append(num); $('version').setAttribute('aria-label', 'versión ' + NOV[0].v);
+  $('novedades').append(...NOV.slice(0, 4).map((n, i) => crear('details', { open: !i }, crear('summary', { textContent: `Versión ${n.v}` }), crear('p', { className: 'nota', textContent: n.fecha }), crear('ul', {}, ...n.cambios.map(c => crear('li', { textContent: c }))))));
+  const decir = t => ($('estadoVersion').textContent = t);
+  let hayNueva = false, revisar = async () => decir('Este archivo no se actualiza solo. Descarga la app desde la página.');
+  $('ajustesApp').addEventListener('click', () => { num.ver('0.0'); $('ajustes').showModal(); requestAnimationFrame(() => requestAnimationFrame(() => num.ver(NOV[0].v))); revisar(true); });
+  $('cerrarAjustes').addEventListener('click', () => $('ajustes').close()); $('ajustes').addEventListener('click', e => { if (e.target === $('ajustes')) $('ajustes').close(); });
+  $('buscarVersion').addEventListener('click', async () => { if (hayNueva) { if (seguro()) location.reload(); return; } const b = $('buscarVersion'); b.disabled = true; decir('Buscando…'); await new Promise(r => setTimeout(r, 500)); await revisar(true); b.disabled = false; });
+  $('instalarApp').hidden = instalada || !location.protocol.startsWith('http'); $('instalarApp').addEventListener('click', () => { if (seguro()) location.href = '../#instalar'; });
+  const vista0 = memoria.leer('version'); memoria.poner('version', NOV[0].v);
+  if (vista0 && vista0 !== NOV[0].v) avisar(`Revela se actualizó a la versión ${NOV[0].v}.`, { accion: 'Ver novedades', dura: 9000, alTocar: () => $('ajustesApp').click() });
+
   if (location.protocol.startsWith('http') && window.isSecureContext) {
-    const PARTES = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js'];
+    const PARTES = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'novedades.js', 'video.js', 'editor.js', 'app.js'];
     const huella = async () => {
       const t = await Promise.all(PARTES.map(async f => { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; return r.text(); }));
       return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.join('\0'))))].join();
     };
     let inicial = null, avisada = null, ultima = 0;
-    const revisar = async () => {
-      if (Date.now() - ultima < 60000) return; ultima = Date.now();
+    revisar = async mostrarEstado => {
+      if (!mostrarEstado && Date.now() - ultima < 60000) return; ultima = Date.now();
       try {
-        const h = await huella(); inicial ??= h;
-        if (h !== inicial && h !== avisada) { avisada = h; avisar('Hay una versión nueva. Exporta tu foto antes de actualizar.', { fijo: true, accion: [['Después'], ['Actualizar', () => location.reload()]] }); }
-      } catch { /* sin conexión: se intenta de nuevo más tarde */ }
+        if (!navigator.onLine) throw 0;
+        const h = await huella(); inicial ??= h; hayNueva = h !== inicial;
+        $('ajustesApp').querySelector('.punto').hidden = !hayNueva; $('buscarVersion').textContent = hayNueva ? 'Actualizar ahora' : 'Buscar actualizaciones';
+        decir(hayNueva ? 'Hay una versión nueva lista para instalar.' : `Estás al día. Última revisión: ${new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}.`);
+        if (hayNueva && h !== avisada && !$('ajustes').open) { avisada = h; avisar('Hay una versión nueva de Revela.', { fijo: true, accion: [['Después'], ['Actualizar', () => { if (seguro()) location.reload(); }]] }); }
+      } catch { decir('Sin conexión. Puedes seguir editando.'); }
     };
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => { if (instalada) prepararSinInternet(); }).catch(() => {});
     revisar(); setInterval(revisar, 15 * 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
-    addEventListener('online', revisar);
+    addEventListener('online', () => revisar());
   }
+  // Instalada, la app guarda de una vez los decodificadores para abrir cualquier formato sin internet
+  async function prepararSinInternet() {
+    if (navigator.connection?.saveData) return; await navigator.serviceWorker.ready; await new Promise(r => setTimeout(r, 8000));
+    for (const f of ['mediabunny.mjs', 'aac.mjs', 'heif.mjs', 'magick.mjs', 'magick.wasm', 'ffmpeg-obrero.js', 'ffmpeg-core.js', 'ffmpeg-core.wasm']) try { await (await fetch('vendor/' + f)).arrayBuffer(); } catch { return; }
+  }
+  /* ---------- Apps instaladas ---------- */
+  // El contenido se actualiza solo desde la web; esto avisa si además hay un instalador más nuevo
+  async function revisarInstalador() {
+    const mia = window.RevelaApp?.version || window.RevelaAndroid?.version(); if (!mia) return;
+    const n = document.createElement('p'); n.className = 'nota'; n.textContent = `${window.RevelaAndroid ? 'App de Android' : 'App de escritorio'} ${mia}`; $('estadoVersion').after(n);
+    try {
+      const { escritorio, android } = await (await fetch('../descargas/versiones.json', { cache: 'no-cache' })).json(), nueva = window.RevelaAndroid ? android : escritorio, num = v => v.split('.').reduce((a, x) => a * 1000 + Number(x), 0);
+      if (num(nueva) > num(mia)) avisar('Hay un instalador más nuevo de Revela.', { fijo: true, accion: [['Después'], ['Descargar', () => window.open('https://hebexort771.github.io/Revela/#instalar', '_blank')]] });
+    } catch { /* sin conexión */ }
+  }
+  revisarInstalador();
+  window.RevelaApp?.alAbrir?.(l => window.recibirArchivos(l.map(x => new File([x.datos], x.nombre, { type: x.tipo || '' }))));
+  window.recibirDeAndroid = async l => { const f = []; for (const x of l) try { f.push(new File([await (await fetch('_recibido/' + x.id)).blob()], x.nombre, { type: x.tipo })); } catch { /* ya no está */ } if (f.length) window.recibirArchivos(f); };
+  window.RevelaApp?.lista?.(); window.RevelaAndroid?.lista();
 })();

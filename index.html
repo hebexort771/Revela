@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revela</title>
-<meta name="description" content="Editor de fotos con look de película.">
+<meta name="description" content="Editor de fotos y videos con look de película.">
 <meta name="theme-color" content="#070a0a">
 <meta property="og:title" content="Revela">
-<meta property="og:description" content="Editor de fotos con look de película.">
+<meta property="og:description" content="Editor de fotos y videos con look de película.">
 <meta property="og:image" content="https://hebexort771.github.io/Revela/portada/compartir.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono-192.png">
@@ -31,10 +31,10 @@
   <section class="inicio">
     <h1>Revela</h1>
     <div class="pie">
-      <p>Editor de fotos con look de película.</p>
+      <p>Editor de fotos y videos con look de película.</p>
       <div class="botones">
-        <button class="descargar">Descargar</button>
-        <a href="app/">Abrir en el navegador</a>
+        <button class="descargar">Descargar la app</button>
+        <a class="web" href="app/">Usar en el navegador</a>
       </div>
     </div>
   </section>
@@ -47,30 +47,42 @@
     <div id="looks" class="looks"></div>
     <p id="look" class="look" aria-hidden="true"></p>
   </div>
-  <section class="final">
+  <div class="cinta">
+    <h2>También en video</h2>
+    <video data-src="portada/muestra.mp4" muted loop playsinline preload="none" width="720" height="960" aria-label="Calle de noche con el look Super 8, hecha con Revela"></video>
+  </div>
+  <section class="final" id="instalar">
     <h2>Ahora la tuya</h2>
-    <div class="pie">
-      <div class="botones">
-        <button class="descargar">Descargar</button>
-        <a href="app/">Abrir en el navegador</a>
+    <div class="caminos">
+      <div>
+        <h3>En tu equipo</h3>
+        <p id="equipo">Mac, Windows, Linux, Android y iPhone.</p>
+        <button class="descargar">Descargar la app</button>
       </div>
-      <p>Abre JPG, HEIC, RAW, TIFF y PSD.</p>
-      <a class="codigo" href="https://github.com/hebexort771/Revela">Código en GitHub</a>
+      <div>
+        <h3>En el navegador</h3>
+        <p>Sin instalar nada ni crear cuenta.</p>
+        <a class="web" href="app/">Abrir Revela</a>
+      </div>
     </div>
+    <ul class="equipos" aria-label="Todas las descargas">
+      <li><a data-para="mac" href="https://github.com/hebexort771/Revela/releases/latest/download/Revela-mac-arm64.dmg">Mac con chip Apple</a></li>
+      <li><a data-para="mac" href="https://github.com/hebexort771/Revela/releases/latest/download/Revela-mac-x64.dmg">Mac con Intel</a></li>
+      <li><a data-para="windows" href="https://github.com/hebexort771/Revela/releases/latest/download/Revela-windows.exe">Windows</a></li>
+      <li><a data-para="android" href="descargas/Revela.apk" download="Revela.apk">Android</a></li>
+      <li><a data-para="iphone" href="#instalar">iPhone y iPad</a></li>
+      <li><a data-para="linux" href="https://github.com/hebexort771/Revela/releases/latest/download/Revela-linux.AppImage">Linux</a></li>
+      <li><a data-para="linux" href="https://github.com/hebexort771/Revela/releases/latest/download/Revela-linux.deb">Linux .deb</a></li>
+    </ul>
+    <a class="codigo" href="https://github.com/hebexort771/Revela">Código en GitHub</a>
   </section>
 </main>
 
-<dialog id="iphone" aria-labelledby="tituloIphone">
-  <h3 id="tituloIphone">En tu iPhone</h3>
-  <ol>
-    <li>Abre Revela en Safari.</li>
-    <li>Toca Compartir.</li>
-    <li>Elige Agregar a inicio.</li>
-  </ol>
-  <form method="dialog" class="botones">
-    <a class="lleno" href="app/">Abrir Revela</a>
-    <button>Cerrar</button>
-  </form>
+<dialog id="pasos" aria-labelledby="tituloPasos">
+  <h3 id="tituloPasos"></h3>
+  <ol id="listaPasos"></ol>
+  <p id="notaPasos"></p>
+  <form method="dialog" class="botones"><button class="lleno">Entendido</button><a id="otraVez" href="#">Descargar otra vez</a></form>
 </dialog>
 <script src="portada/portada.js"></script>
 <script>

@@ -1,0 +1,11 @@
+/* Historial de versiones que se ve en Ajustes. La primera es la actual. */
+window.NOVEDADES = [
+  { v: '2.0', fecha: '30 de diciembre de 2026', cambios: [
+    'Editor de video: une clips, corta, cambia la velocidad y agrega transiciones, texto y música.',
+    'Todos los looks y ajustes funcionan también en video, con grano y polvo en movimiento.',
+    'Grupo nuevo de looks, Cinta: Tren azul, Super 8, VHS 94, Proyector 1920 y Fuga de luz.',
+    'Exporta en MP4 hasta 4K, con 24, 30 o 60 cuadros por segundo.',
+    'Apps para Mac, Windows, Linux y Android.'
+  ] },
+  { v: '1.5', fecha: '30 de diciembre de 2026', cambios: ['22 looks, más formatos de foto y exportación con la medida de cada red.'] }
+];

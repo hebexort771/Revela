@@ -86,36 +86,49 @@
     coleccion().catch(() => document.querySelector('.coleccion').remove());
   }, { rootMargin: '1200px' }).observe(looks);
 
-  /* ---------- Descargar ---------- */
-  let instalar = null;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; });
-  const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* ---------- Video de muestra: se carga y se mueve solo a la vista ---------- */
+  const muestra = document.querySelector('.cinta video');
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && muestra.dataset.src) { muestra.src = muestra.dataset.src; delete muestra.dataset.src; if (quieto.matches) muestra.controls = true; }
+    if (quieto.matches) return; if (e.isIntersecting) muestra.play().catch(() => (muestra.controls = true)); else muestra.pause();
+  }, { rootMargin: '300px' }).observe(muestra);
 
-  const aDatos = b => new Promise((si, no) => { const l = new FileReader(); l.onload = () => si(l.result); l.onerror = no; l.readAsDataURL(b); });
+  /* ---------- Descargar ----------
+     Detecta el equipo, baja el instalador que le toca y explica cómo abrirlo. */
+  const ua = navigator.userAgent, toca = navigator.maxTouchPoints > 1, ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && toca);
+  const equipo = ipad || /iPhone|iPod/.test(ua) ? 'iphone' : /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /CrOS/.test(ua) ? null : /Linux/.test(ua) ? 'linux' : null;
+  const NOMBRE = { mac: 'Mac', windows: 'Windows', android: 'Android', iphone: 'iPhone', linux: 'Linux' };
+  const SIN_FIRMA = 'El aviso sale porque la app no está en una tienda oficial.';
+  const PASOS = {
+    mac: ['En tu Mac', ['Abre el archivo y arrastra Revela a Aplicaciones.', 'Ábrela. Si macOS la bloquea, toca Listo.', 'En Ajustes del Sistema, Privacidad y seguridad, elige Abrir de todos modos.'], SIN_FIRMA],
+    windows: ['En Windows', ['Abre el archivo descargado.', 'Si aparece un aviso azul, toca Más información.', 'Elige Ejecutar de todas formas.'], SIN_FIRMA],
+    android: ['En Android', ['Abre el archivo descargado.', 'Si lo pide, permite instalar desde tu navegador.', 'Toca Instalar.'], SIN_FIRMA],
+    linux: ['En Linux', ['En las propiedades del archivo, permite ejecutarlo como programa.', 'Ábrelo con doble clic.'], ''],
+    deb: ['En Linux', ['Abre el archivo con tu instalador de programas.', 'Toca Instalar.'], ''],
+    iphone: [ipad ? 'En tu iPad' : 'En tu iPhone', ['Abre Revela en Safari.', 'Toca Compartir.', 'Elige Agregar a inicio.'], 'Queda como una app: a pantalla completa y con su ícono.']
+  };
+  const enlaces = [...document.querySelectorAll('.equipos a')], pasos = document.getElementById('pasos');
+  let mio = enlaces.find(a => a.dataset.para === equipo);
+  // Chrome y Edge dicen si la Mac tiene Intel; en los demás se propone la de chip Apple
+  if (equipo === 'mac') navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(d => { if (d.architecture === 'x86') { mio = enlaces.find(a => /x64/.test(a.href)); nombrar(); } }).catch(() => {});
 
-  // Junta la app publicada en un solo archivo que funciona sin internet
-  async function armar() {
-    const pedir = async r => { const x = await fetch(r, { cache: 'no-cache' }); if (!x.ok) throw new Error(r); return x; };
-    const texto = async r => (await pedir(r)).text(), datos = async r => aDatos(await (await pedir(r)).blob());
-    const [html, css, motor, presets, formatos, efectos, app, fuente, icono] = await Promise.all([
-      texto('app/index.html'), texto('app/estilos.css'), texto('app/motor.js'), texto('app/presets.js'), texto('app/formatos.js'), texto('app/efectos.js'), texto('app/app.js'),
-      datos('fuentes/archivo.woff2'), datos('iconos/icono-192.png')]);
-    let h = html.replace(/<link rel="(?:manifest|apple-touch-icon)".*\n/g, '')
-      .replace('../iconos/icono-192.png', () => icono)
-      .replace('<link rel="stylesheet" href="estilos.css">', () => '<style>' + css.replace('../fuentes/archivo.woff2', () => fuente) + '</style>');
-    for (const [n, t] of Object.entries({ motor, presets, formatos, efectos, app })) h = h.replace(`<script src="${n}.js"></script>`, () => '<script>' + t + '</scr' + 'ipt>');
-    return new Blob([h], { type: 'text/html' });
+  function explicar(a) {
+    const [titulo, lista, nota] = PASOS[/\.deb$/.test(a.href) ? 'deb' : a.dataset.para], iphone = a.dataset.para === 'iphone', otra = document.getElementById('otraVez');
+    document.getElementById('tituloPasos').textContent = titulo;
+    document.getElementById('listaPasos').replaceChildren(...lista.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    document.getElementById('notaPasos').textContent = nota; document.getElementById('notaPasos').hidden = !nota;
+    otra.textContent = iphone ? 'Abrir Revela' : 'Descargar otra vez'; otra.href = iphone ? 'app/' : a.href; pasos.showModal();
   }
+  for (const a of enlaces) a.addEventListener('click', e => { if (a.dataset.para === 'iphone') e.preventDefault(); explicar(a); });
+  pasos.addEventListener('click', e => { if (e.target === pasos) pasos.close(); });
 
-  for (const b of document.querySelectorAll('.descargar')) b.addEventListener('click', async () => {
-    if (instalar) { const e = instalar; instalar = null; e.prompt(); return; }
-    if (esIphone) { document.getElementById('iphone').showModal(); return; }
-    b.disabled = true;
-    try {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(await armar()); a.download = 'Revela.html';
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      b.textContent = 'Descargada'; setTimeout(() => (b.textContent = 'Descargar'), 3000);
-    } catch { location.href = 'app/'; }
-    b.disabled = false;
-  });
+  const nombrar = () => {
+    if (!mio) return;
+    for (const b of document.querySelectorAll('.descargar')) b.textContent = equipo === 'iphone' ? 'Poner en mi ' + (ipad ? 'iPad' : 'iPhone') : 'Descargar para ' + NOMBRE[equipo];
+    document.getElementById('equipo').textContent = equipo === 'mac' ? (/x64/.test(mio.href) ? 'Para Mac con Intel.' : 'Para Mac con chip Apple.') : equipo === 'windows' ? 'Para Windows 10 y 11.' : equipo === 'android' ? 'Para Android 10 o más nuevo.' : equipo === 'linux' ? 'Un archivo que abre sin instalar.' : 'Se agrega desde Safari.';
+  };
+  nombrar();
+  for (const b of document.querySelectorAll('.descargar')) b.addEventListener('click', () => mio ? mio.click() : document.getElementById('instalar').scrollIntoView({ block: 'end' }));
+  // Quien llega desde la app con #instalar cae en las descargas, ya con todo medido
+  if (location.hash === '#instalar') document.fonts.ready.then(() => document.getElementById('instalar').scrollIntoView({ block: 'end' }));
 })();
