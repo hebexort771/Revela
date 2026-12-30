@@ -1,6 +1,6 @@
 # Lueur
 
-Antes se llamaba Revela. El repositorio, las direcciones y los instaladores conservan ese nombre por ahora, para que las apps instaladas sigan recibiendo mejoras.
+Antes se llamaba Revela. El repositorio, las direcciones y el instalador de Android conservan ese nombre por ahora, para que las apps instaladas sigan recibiendo mejoras.
 
 Editor de fotos y videos con look de película. Hay app para Mac, Windows, Linux y Android, y también funciona en el navegador sin instalar nada.
 
@@ -24,10 +24,10 @@ Suma una entrada a la lista `INCLUIDOS` de `app/presets.js`. Aparece en la app y
 
 | Equipo | Descarga |
 | --- | --- |
-| Mac con chip Apple | [Revela-mac-arm64.dmg](https://github.com/hebexort771/Revela/releases/latest/download/Revela-mac-arm64.dmg) |
-| Mac con Intel | [Revela-mac-x64.dmg](https://github.com/hebexort771/Revela/releases/latest/download/Revela-mac-x64.dmg) |
-| Windows | [Revela-windows.exe](https://github.com/hebexort771/Revela/releases/latest/download/Revela-windows.exe) |
-| Linux | [AppImage](https://github.com/hebexort771/Revela/releases/latest/download/Revela-linux.AppImage) o [.deb](https://github.com/hebexort771/Revela/releases/latest/download/Revela-linux.deb) |
+| Mac con chip Apple | [Lueur-mac-arm64.dmg](https://github.com/hebexort771/Revela/releases/latest/download/Lueur-mac-arm64.dmg) |
+| Mac con Intel | [Lueur-mac-x64.dmg](https://github.com/hebexort771/Revela/releases/latest/download/Lueur-mac-x64.dmg) |
+| Windows | [Lueur-windows.exe](https://github.com/hebexort771/Revela/releases/latest/download/Lueur-windows.exe) |
+| Linux | [AppImage](https://github.com/hebexort771/Revela/releases/latest/download/Lueur-linux.AppImage) o [.deb](https://github.com/hebexort771/Revela/releases/latest/download/Lueur-linux.deb) |
 | Android 10 o más nuevo | [Revela.apk](https://hebexort771.github.io/Revela/descargas/Revela.apk) |
 | iPhone y iPad | Abre la app en Safari y elige Compartir > Agregar a inicio |
 | Cualquier navegador | https://hebexort771.github.io/Revela/app/ |
