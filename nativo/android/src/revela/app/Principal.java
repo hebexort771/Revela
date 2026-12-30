@@ -17,7 +17,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/** Revela para Android: muestra la app y le da galería, compartir y archivos del teléfono. */
+/** Lueur para Android: muestra la app y le da galería, compartir y archivos del teléfono. */
 public class Principal extends Activity {
   static final String SITIO = "https://hebexort771.github.io/Revela/", APP = SITIO + "app/";
   static final int ELEGIR = 7;
@@ -120,7 +120,7 @@ public class Principal extends Activity {
     class Salida { Uri uri; OutputStream o; String tipo; }
     final Map<String, Salida> abiertas = new ConcurrentHashMap<>();
 
-    @JavascriptInterface public String version() { return "2.0.0"; }
+    @JavascriptInterface public String version() { return "2.1.0"; }
     @JavascriptInterface public void lista() { runOnUiThread(() -> { lista = true; entregar(); }); }
     @JavascriptInterface public void despierta(boolean si) { runOnUiThread(() -> { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
 
@@ -128,7 +128,7 @@ public class Principal extends Activity {
       try {
         boolean v = tipo.startsWith("video/"), f = tipo.startsWith("image/"); ContentValues c = new ContentValues();
         c.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre.replaceAll("[\\\\/:*?\"<>|]", "_")); c.put(MediaStore.MediaColumns.MIME_TYPE, tipo); c.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        c.put(MediaStore.MediaColumns.RELATIVE_PATH, (v ? Environment.DIRECTORY_MOVIES : f ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/Revela");
+        c.put(MediaStore.MediaColumns.RELATIVE_PATH, (v ? Environment.DIRECTORY_MOVIES : f ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/Lueur");
         Salida s = new Salida(); s.tipo = tipo;
         s.uri = getContentResolver().insert(v ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : f ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI, c);
         s.o = new BufferedOutputStream(getContentResolver().openOutputStream(s.uri), 1 << 20); String id = UUID.randomUUID().toString(); abiertas.put(id, s); return id;

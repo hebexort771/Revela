@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="fondo">#0b1211</color>
+  <color name="fondo_icono">#0a0a0a</color>
   <style name="Revela" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/fondo</item>
     <item name="android:colorBackground">@color/fondo</item>

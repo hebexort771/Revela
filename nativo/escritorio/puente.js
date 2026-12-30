@@ -1,4 +1,4 @@
-// Lo único que la página ve de la computadora: versión y archivos que la persona abre con Revela.
+// Lo único que la página ve de la computadora: versión y archivos que la persona abre con Lueur.
 const { contextBridge, ipcRenderer } = require('electron');
 if (location.href.startsWith('https://hebexort771.github.io/Revela/app/') || process.argv.includes('--revela-local')) {
   contextBridge.exposeInMainWorld('RevelaApp', {

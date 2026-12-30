@@ -1,4 +1,4 @@
-// Revela para Mac, Windows y Linux.
+// Lueur para Mac, Windows y Linux.
 // Abre la app publicada, así que los cambios de la web llegan solos. Aquí va solo lo propio de la computadora.
 const { app, BrowserWindow, Menu, Notification, dialog, ipcMain, session, shell } = require('electron');
 const fs = require('fs'), path = require('path');
@@ -10,18 +10,20 @@ const TIPOS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: '
 let ventana = null, lista = false, espera = [];
 
 if (PRUEBA) for (const f of ['ignore-gpu-blocklist', 'enable-unsafe-swiftshader']) app.commandLine.appendSwitch(f); // las máquinas de prueba no tienen tarjeta gráfica
+// La app antes se llamaba Revela: se sigue usando su carpeta para no perder los presets guardados
+app.setPath('userData', path.join(app.getPath('appData'), 'Revela'));
 if (PRUEBA) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'), 'revela-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('io.github.hebexort771.revela');
 
-/* ---------- Archivos abiertos con Revela ---------- */
+/* ---------- Archivos abiertos con Lueur ---------- */
 const deArgumentos = (args, dir) => args.slice(1).filter(a => !a.startsWith('-') && path.extname(a).slice(1).toLowerCase() in TIPOS).map(a => path.resolve(dir, a));
 async function abrir(rutas) {
   if (!rutas.length) return;
   if (!lista) { espera.push(...rutas); if (app.isReady() && !ventana) crear(); return; }
   const l = [];
   for (const r of rutas) try {
-    if (fs.statSync(r).size > 1.9e9) { dialog.showMessageBox(ventana, { message: 'Ese archivo es muy grande para abrirlo así', detail: 'Ábrelo desde el botón Abrir de Revela.' }); continue; }
+    if (fs.statSync(r).size > 1.9e9) { dialog.showMessageBox(ventana, { message: 'Ese archivo es muy grande para abrirlo así', detail: 'Ábrelo desde el botón Abrir de Lueur.' }); continue; }
     const b = await fs.promises.readFile(r); app.addRecentDocument(r);
     l.push({ datos: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), nombre: path.basename(r), tipo: TIPOS[path.extname(r).slice(1).toLowerCase()] || '' });
   } catch { dialog.showMessageBox(ventana, { message: `No se pudo abrir ${path.basename(r)}` }); }
@@ -36,7 +38,7 @@ const memoria = () => path.join(app.getPath('userData'), 'ventana.json');
 function crear() {
   let m = {}; try { m = JSON.parse(fs.readFileSync(memoria(), 'utf8')); } catch { /* primera vez */ }
   ventana = new BrowserWindow({
-    width: m.width || 1280, height: m.height || 820, x: m.x, y: m.y, minWidth: 380, minHeight: 560, show: false, backgroundColor: '#0b1211', title: 'Revela',
+    width: m.width || 1280, height: m.height || 820, x: m.x, y: m.y, minWidth: 380, minHeight: 560, show: false, backgroundColor: '#0b1211', title: 'Lueur',
     titleBarStyle: MAC ? 'hiddenInset' : 'default', trafficLightPosition: { x: 20, y: 21 }, autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'puente.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, additionalArguments: ['--revela-version=' + app.getVersion(), ...(APP.startsWith(SITIO) ? [] : ['--revela-local'])] }
   });
@@ -49,7 +51,7 @@ function crear() {
   ventana.on('enter-full-screen', pantalla(true)); ventana.on('leave-full-screen', pantalla(false));
   w.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) lista = false; });
 
-  // Dentro solo vive Revela; los demás enlaces van al navegador
+  // Dentro solo vive Lueur; los demás enlaces van al navegador
   const fuera = u => { if (/^https:/.test(u)) shell.openExternal(u); };
   w.on('will-navigate', (e, u) => { if (!u.startsWith(APP)) { e.preventDefault(); fuera(u); } });
   w.setWindowOpenHandler(({ url }) => { fuera(url); return { action: 'deny' }; });
@@ -58,7 +60,7 @@ function crear() {
     if (r === 1) e.preventDefault();
   });
   w.on('did-fail-load', (_, codigo, _d, _u, principal) => { if (principal && codigo !== -3) ventana?.loadFile(path.join(__dirname, 'sin-conexion.html')); });
-  w.on('render-process-gone', (_, d) => { if (d.reason === 'clean-exit' || !ventana) return; dialog.showMessageBoxSync(ventana, { message: 'Revela se quedó sin memoria', detail: 'Se abrirá de nuevo. Prueba con un video más corto o en 1080p.' }); ventana.loadURL(APP); });
+  w.on('render-process-gone', (_, d) => { if (d.reason === 'clean-exit' || !ventana) return; dialog.showMessageBoxSync(ventana, { message: 'Lueur se quedó sin memoria', detail: 'Se abrirá de nuevo. Prueba con un video más corto o en 1080p.' }); ventana.loadURL(APP); });
   w.on('context-menu', (_, p) => { if (p.isEditable) Menu.buildFromTemplate([{ role: 'cut', label: 'Cortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }]).popup(); });
   ventana.loadURL(APP);
 }
@@ -67,12 +69,12 @@ function crear() {
 function menu() {
   const clic = id => () => ventana?.webContents.executeJavaScript(`document.getElementById('${id}')?.click()`, true).catch(() => {});
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(MAC ? [{ label: 'Revela', submenu: [{ role: 'about', label: 'Acerca de Revela' }, { label: 'Buscar actualizaciones…', click: clic('ajustesApp') }, { type: 'separator' }, { role: 'hide', label: 'Ocultar Revela' }, { role: 'hideOthers', label: 'Ocultar otras' }, { role: 'unhide', label: 'Mostrar todo' }, { type: 'separator' }, { role: 'quit', label: 'Salir de Revela' }] }] : []),
+    ...(MAC ? [{ label: 'Lueur', submenu: [{ role: 'about', label: 'Acerca de Lueur' }, { label: 'Buscar actualizaciones…', click: clic('ajustesApp') }, { type: 'separator' }, { role: 'hide', label: 'Ocultar Lueur' }, { role: 'hideOthers', label: 'Ocultar otras' }, { role: 'unhide', label: 'Mostrar todo' }, { type: 'separator' }, { role: 'quit', label: 'Salir de Lueur' }] }] : []),
     { label: 'Archivo', submenu: [{ label: 'Abrir…', accelerator: 'CmdOrCtrl+O', click: clic('abrir') }, { label: 'Exportar…', accelerator: 'CmdOrCtrl+E', click: clic('guardar') }, { type: 'separator' }, MAC ? { role: 'close', label: 'Cerrar ventana' } : { role: 'quit', label: 'Salir' }] },
     // La página atiende Deshacer y Rehacer con sus propias teclas
     { label: 'Edición', submenu: [{ label: 'Deshacer', accelerator: 'CmdOrCtrl+Z', registerAccelerator: false, click: clic('deshacer') }, { label: 'Rehacer', accelerator: 'Shift+CmdOrCtrl+Z', registerAccelerator: false, click: clic('rehacer') }, { type: 'separator' }, { role: 'cut', label: 'Cortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }, { role: 'selectAll', label: 'Seleccionar todo' }] },
     { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamaño real' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }] },
-    { label: 'Ayuda', role: 'help', submenu: [{ label: 'Ajustes y novedades', click: clic('ajustesApp') }, { label: 'Página de Revela', click: () => shell.openExternal(SITIO) }] }
+    { label: 'Ayuda', role: 'help', submenu: [{ label: 'Ajustes y novedades', click: clic('ajustesApp') }, { label: 'Página de Lueur', click: () => shell.openExternal(SITIO) }] }
   ]));
 }
 

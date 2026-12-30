@@ -1,5 +1,8 @@
 /* Historial de versiones que se ve en Ajustes. La primera es la actual. */
 window.NOVEDADES = [
+  { v: '2.4', fecha: '30 de diciembre de 2026', cambios: [
+    'Ícono nuevo: un eclipse con un destello de luz.'
+  ] },
   { v: '2.3', fecha: '30 de diciembre de 2026', cambios: [
     'La app ahora se llama Lueur. Tus presets y ajustes siguen igual.'
   ] },

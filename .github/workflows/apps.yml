@@ -38,13 +38,13 @@ jobs:
         run: |
           export REVELA_PRUEBA="$PWD/dist/prueba.json"; mkdir -p dist; c=0
           case "$RUNNER_OS" in
-            macOS) codesign --verify --deep --strict dist/mac-arm64/Revela.app && codesign --verify --deep --strict dist/mac/Revela.app; dist/mac-arm64/Revela.app/Contents/MacOS/Revela || c=$? ;;
-            Windows) export REVELA_PRUEBA="$(cygpath -w "$REVELA_PRUEBA")"; dist/win-unpacked/Revela.exe || c=$? ;;
+            macOS) codesign --verify --deep --strict dist/mac-arm64/Lueur.app && codesign --verify --deep --strict dist/mac/Lueur.app; dist/mac-arm64/Lueur.app/Contents/MacOS/Lueur || c=$? ;;
+            Windows) export REVELA_PRUEBA="$(cygpath -w "$REVELA_PRUEBA")"; dist/win-unpacked/Lueur.exe || c=$? ;;
             Linux) xvfb-run -a dist/linux-unpacked/revela --no-sandbox || c=$? ;;
           esac
           cat dist/prueba.json; ls -l dist; exit $c
       - uses: actions/upload-artifact@v4
-        with: { name: 'apps-${{ matrix.so }}', path: "nativo/escritorio/dist/Revela-*.*\n!nativo/escritorio/dist/*.blockmap", if-no-files-found: error }
+        with: { name: 'apps-${{ matrix.so }}', path: "nativo/escritorio/dist/Lueur-*.*\n!nativo/escritorio/dist/*.blockmap", if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'prueba-${{ matrix.so }}', path: nativo/escritorio/dist/prueba.* }
@@ -60,5 +60,5 @@ jobs:
         with: { pattern: 'apps-*', path: salida, merge-multiple: true }
       - run: |
           v="v$(jq -r .version nativo/escritorio/package.json)"; cp descargas/Revela.apk salida/Revela-android.apk; ls -l salida
-          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "Revela ${v#v}" --notes "Fotos y video con look de película. Elige el archivo de tu equipo o descárgala desde https://hebexort771.github.io/Revela/#instalar"
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "Lueur ${v#v}" --notes "Fotos y video con look de película. Elige el archivo de tu equipo o descárgala desde https://hebexort771.github.io/Revela/#instalar"
           gh release upload "$v" salida/* --clobber
