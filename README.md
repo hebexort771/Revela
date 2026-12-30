@@ -58,7 +58,7 @@ La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Est
 | `app/presets.js` | Presets incluidos, lectura de archivos y guardado |
 | `app/app.js` | Interfaz |
 | `app/sw.js` | Uso sin internet |
-| `sw.js` | Retira la primera versión, que estaba en la raíz |
+| `sw.js` y `app.js` | Retiran la primera versión, que estaba en la raíz |
 | `presets/` | Presets "Heber Cine" para Lightroom y otros editores |
 
 La fuente Archivo se distribuye con licencia SIL Open Font License, incluida en `fuentes/`.
