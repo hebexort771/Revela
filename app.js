@@ -340,5 +340,29 @@
     for (const { lutDatos, ...p } of l) { if (lutDatos) datosLut.set(p.lut, lutDatos); mios.push(p); }
     if (l.length) mostrar();
   }).catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  /* ---------- Actualizaciones ----------
+     Compara los archivos publicados con los que se cargaron al abrir.
+     Basta con subir los cambios a GitHub: no hay que cambiar un número de versión. */
+  if (location.protocol.startsWith('http') && window.isSecureContext) {
+    const PARTES = ['index.html', 'estilos.css', 'motor.js', 'presets.js', 'app.js'];
+    const huella = async () => {
+      const t = await Promise.all(PARTES.map(async f => { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; return r.text(); }));
+      return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.join('\0'))))].join();
+    };
+    let inicial = null, pospuesta = null, ultima = 0, nueva = null;
+    const revisar = async () => {
+      if (Date.now() - ultima < 60000) return; ultima = Date.now();
+      try {
+        const h = await huella(); inicial ??= h;
+        if (h !== inicial && h !== pospuesta) { nueva = h; $('novedad').hidden = false; }
+      } catch { /* sin conexión: se intenta de nuevo más tarde */ }
+    };
+    $('actualizar').addEventListener('click', () => location.reload());
+    $('luego').addEventListener('click', () => { pospuesta = nueva; $('novedad').hidden = true; });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    revisar(); setInterval(revisar, 15 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
+    addEventListener('online', revisar);
+  }
 })();

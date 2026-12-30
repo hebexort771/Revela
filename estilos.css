@@ -79,6 +79,11 @@ button.principal { background: var(--sodio); color: var(--sobre-sodio); font-wei
   color: var(--fondo);
 }
 
+.novedad { top: 12px; bottom: auto; z-index: 1; }
+.novedad .fila { justify-content: flex-end; margin: 10px 0 0; }
+.novedad #luego { background: none; color: var(--fondo); }
+.novedad :focus-visible { outline-color: var(--fondo); }
+
 .panel { background: var(--panel); display: flex; flex-direction: column; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
 .pestanas { display: flex; border-bottom: 1px solid var(--linea); }
 .pestanas button {

@@ -33,6 +33,20 @@ Luego entra a `http://localhost:8000`.
 
 Con un plan gratuito de GitHub, Pages necesita que el repositorio sea público.
 
+## Actualizaciones
+
+Sube tus cambios a la rama `main` y GitHub Pages los publica solo, normalmente en unos minutos:
+
+```bash
+git add -A
+git commit -m "Describe el cambio"
+git push
+```
+
+Quien tenga Revela abierta verá el aviso "Hay una versión nueva" con el botón **Actualizar**. Si estaba cerrada, se abre ya actualizada. Los presets guardados no se borran.
+
+La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Esto funciona en la versión publicada, no al abrir `index.html` como archivo.
+
 ## Límites
 
 - Los `.xmp` se aproximan: Revela lee los ajustes principales, las curvas y los colores, pero no usa el mismo motor que Lightroom. Las máscaras y los perfiles de cámara se ignoran.

@@ -1,4 +1,4 @@
-// Permite usar Revela sin internet. Sube el número al publicar cambios.
+// Permite usar Revela sin internet. No hay que cambiar nada aquí al publicar una versión nueva.
 const CACHE = 'revela-1';
 const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'app.js', 'manifest.webmanifest', 'fuentes/archivo.woff2', 'iconos/icono-192.png', 'iconos/icono-512.png'];
 
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => e.waitUntil(
 // Primero la red, para recibir las mejoras; si no hay conexión, la copia guardada
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
