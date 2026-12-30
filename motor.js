@@ -1,0 +1,293 @@
+/* Motor de imagen de Revela (WebGL2).
+   Etapas: color -> suavidad -> movimiento -> resplandor -> composición con grano.
+   Todos los tamaños son relativos a la foto, así la vista previa y el archivo final coinciden. */
+(function () {
+  'use strict';
+
+  const VERT = `#version 300 es
+  in vec2 p; out vec2 uv; uniform float voltear;
+  void main(){ uv = p*.5+.5; if(voltear>.5) uv.y = 1.-uv.y; gl_Position = vec4(p,0.,1.); }`;
+
+  const CAB = `#version 300 es
+  precision highp float; precision highp sampler3D;
+  in vec2 uv; out vec4 sal;
+  const vec3 LUMA = vec3(.2126,.7152,.0722);
+  `;
+
+  const COLOR = CAB + `
+  uniform sampler2D foto, curva; uniform sampler3D lut;
+  uniform float lutN, lutMezcla;
+  uniform vec4 corte; uniform int giro; uniform float espejo;
+  uniform float exposicion, contraste, luces, sombras, blancos, negros, temperatura, tinte, intensidad, saturacion;
+  uniform vec3 hsl[8];
+  uniform vec3 tonoSombras, tonoMedios, tonoLuces;
+
+  float tono(vec3 c, float mx, float d){
+    float h = mx==c.r ? mod((c.g-c.b)/d,6.) : mx==c.g ? (c.b-c.r)/d+2. : (c.r-c.g)/d+4.;
+    return h*60.;
+  }
+  vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
+
+  void main(){
+    vec2 q = corte.xy + uv*corte.zw;
+    if(espejo>.5) q.x = 1.-q.x;
+    if(giro==1) q = vec2(q.y,1.-q.x); else if(giro==2) q = 1.-q; else if(giro==3) q = vec2(1.-q.y,q.x);
+    vec3 c = pow(texture(foto,q).rgb, vec3(2.2));
+    c *= vec3(1.+.35*temperatura+.08*tinte, 1.-.18*tinte, 1.-.35*temperatura+.08*tinte);
+    c *= exp2(exposicion);
+    c = mix(c, 1.-exp(-c*1.6), smoothstep(.0,2.,exposicion)*smoothstep(.4,1.5,c));
+    vec3 g = pow(clamp(c,0.,1.), vec3(1./2.2));
+
+    float l = dot(g,LUMA);
+    float d = sombras*1.1*l*(1.-l)*(1.-l)*(1.-l) + luces*.28*smoothstep(.35,1.,l);
+    g *= (l+d)/max(l,1e-3);
+    g += contraste*1.5*(g-.5)*g*(1.-g);
+    l = clamp(dot(g,LUMA),0.,1.);
+    g *= 1.+blancos*.22*l;
+    g += negros*.14*pow(1.-l,3.);
+    g = clamp(g,0.,1.);
+
+    float mx = max(g.r,max(g.g,g.b)), mn = min(g.r,min(g.g,g.b)), dif = mx-mn;
+    float s = dif/max(mx,1e-3);
+    if(dif>1e-4){
+      float h = tono(g,mx,dif);
+      float centros[9] = float[9](0.,30.,60.,120.,180.,240.,285.,325.,360.);
+      vec3 a = vec3(0.);
+      for(int i=0;i<8;i++) if(h>=centros[i] && h<=centros[i+1]){
+        float t = (h-centros[i])/(centros[i+1]-centros[i]);
+        a = mix(hsl[i], hsl[i==7?0:i+1], smoothstep(0.,1.,t)); break;
+      }
+      float s2 = clamp(s*(1.+a.y),0.,1.), v2 = clamp(mx*(1.+a.z*.5*s),0.,1.);
+      vec3 n = v2*mix(vec3(1.), puro(mod(h+a.x*30.+360.,360.)), s2);
+      g = mix(g, n, step(1e-5, dot(abs(a),vec3(1.))));
+    }
+    l = dot(g,LUMA);
+    g = mix(vec3(l), g, max(0., 1.+saturacion+intensidad*(1.-s)*.9));
+    g = clamp(g,0.,1.);
+
+    g = vec3(texture(curva,vec2((g.r*255.+.5)/256.,.5)).r,
+             texture(curva,vec2((g.g*255.+.5)/256.,.5)).g,
+             texture(curva,vec2((g.b*255.+.5)/256.,.5)).b);
+
+    l = dot(g,LUMA);
+    float ws = pow(1.-l,2.), wl = l*l, wm = 1.-ws-wl;
+    vec3 t = vec3(0.);
+    t += (puro(tonoSombras.x)-dot(puro(tonoSombras.x),LUMA))*tonoSombras.y*ws;
+    t += (puro(tonoMedios.x)-dot(puro(tonoMedios.x),LUMA))*tonoMedios.y*wm;
+    t += (puro(tonoLuces.x)-dot(puro(tonoLuces.x),LUMA))*tonoLuces.y*wl;
+    g = clamp(g + t*.32*smoothstep(0.,.12,l)*(1.-smoothstep(.93,1.,l)*.6), 0.,1.);
+
+    if(lutMezcla>0.) g = mix(g, texture(lut, (g*(lutN-1.)+.5)/lutN).rgb, lutMezcla);
+    sal = vec4(g,1.);
+  }`;
+
+  // Desenfoque gaussiano en una dirección
+  const BLUR = CAB + `
+  uniform sampler2D t; uniform vec2 paso;
+  void main(){
+    vec3 a = vec3(0.); float w = 0.;
+    for(int i=-12;i<=12;i++){ float x = float(i)/12.; float k = exp(-x*x*4.5); a += texture(t,uv+paso*x).rgb*k; w += k; }
+    sal = vec4(a/w,1.);
+  }`;
+
+  const MOVER = CAB + `
+  uniform sampler2D t; uniform vec2 paso;
+  void main(){
+    vec3 a = vec3(0.);
+    for(int i=0;i<32;i++) a += pow(texture(t,uv+paso*((float(i)+.5)/32.-.5)).rgb, vec3(2.2));
+    sal = vec4(pow(a/32.,vec3(1./2.2)),1.);
+  }`;
+
+  const BRILLO = CAB + `
+  uniform sampler2D t; uniform float umbral; uniform vec2 px;
+  void main(){
+    vec3 a = vec3(0.);
+    for(int y=0;y<4;y++) for(int x=0;x<4;x++){
+      vec3 c = texture(t, uv+(vec2(x,y)-1.5)*px).rgb;
+      float m = max(c.r,max(c.g,c.b));
+      a += vec3(smoothstep(umbral, min(umbral+.3,1.02), m)*m*m);
+    }
+    sal = vec4(a/16.,1.);
+  }`;
+
+  const FINAL = CAB + `
+  uniform sampler2D t, h1, h2, h3;
+  uniform float halo, tonoHalo, lavado, vineta, grano, granoTam, semilla; uniform vec2 tam;
+  vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
+  float azar(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  float gauss(vec2 p){ return azar(p)+azar(p+71.7)+azar(p+139.3)-1.5; }
+  float ruido(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(gauss(i),gauss(i+vec2(1,0)),f.x), mix(gauss(i+vec2(0,1)),gauss(i+vec2(1,1)),f.x), f.y); }
+  void main(){
+    vec3 c = pow(texture(t,uv).rgb, vec3(2.2));
+    if(halo>0.){
+      vec3 k = pow(puro(tonoHalo),vec3(1.6))*vec3(1.,.8,.8)+vec3(0.,.02,.01);
+      vec3 b = texture(h1,uv).rgb*.55 + texture(h2,uv).rgb*.75 + texture(h3,uv).rgb*.9;
+      c = 1.-(1.-clamp(c,0.,1.))*exp(-b*k*halo*1.5);
+    }
+    vec3 g = pow(clamp(c,0.,1.), vec3(1./2.2));
+    float l = max(g.r,max(g.g,g.b));
+    g = g*(1.-.06*lavado) + pow(1.-l,2.5)*lavado*vec3(.075,.105,.1);
+    vec2 v = uv-.5; v.x *= mix(1., tam.x/tam.y, .5); float r = smoothstep(.25,.95,length(v)*1.25);
+    g = vineta<0. ? g*(1.+vineta*.85*r) : mix(g, vec3(1.), vineta*.7*r);
+    if(grano>0.){
+      float lado = max(tam.x,tam.y), celdas = mix(1900.,620.,granoTam);
+      vec2 p = uv*tam/lado*celdas+semilla;
+      float visible = clamp(lado/celdas,.3,1.); // en vistas pequeñas el grano se promedia
+      float n = ruido(p)*.8 + ruido(p*.47+9.)*.45;
+      vec3 cr = vec3(ruido(p+31.), ruido(p+57.), ruido(p+83.))*.28;
+      g += (n+cr)*grano*visible*.17*(1.15-.75*l);
+    }
+    sal = vec4(clamp(g,0.,1.),1.);
+  }`;
+
+  class Motor {
+    constructor(lienzo) {
+      const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+      if (!gl) throw new Error('Este navegador no tiene WebGL 2. Actualízalo o prueba con Safari o Chrome.');
+      this.gl = gl; this.lienzo = lienzo;
+      this.flotante = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+      this.maximo = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      this.prog = {};
+      for (const [n, f] of Object.entries({ COLOR, BLUR, MOVER, BRILLO, FINAL })) this.prog[n] = this.compilar(f);
+      this.destinos = {}; this.luts = new Map();
+      this.texCurva = this.textura(gl.TEXTURE_2D);
+      this.lutVacia = this.subirLut({ n: 2, datos: new Float32Array(24) });
+    }
+
+    compilar(frag) {
+      const gl = this.gl, p = gl.createProgram();
+      for (const [tipo, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) {
+        const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {};
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = { loc: gl.getUniformLocation(p, a.name), tipo: a.type };
+      }
+      return { p, u };
+    }
+
+    textura(tipo) {
+      const gl = this.gl, t = gl.createTexture(); gl.bindTexture(tipo, t);
+      for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(tipo, e, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(tipo, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(tipo, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    }
+
+    ponerFoto(fuente, ancho, alto) {
+      const gl = this.gl;
+      if (this.foto) gl.deleteTexture(this.foto.t);
+      const t = this.textura(gl.TEXTURE_2D);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      this.foto = { t, ancho, alto };
+    }
+
+    subirLut({ n, datos }) {
+      const gl = this.gl, t = this.textura(gl.TEXTURE_3D), v = new Float32Array(n * n * n * 4);
+      for (let i = 0, j = 0; i < datos.length; i += 3) { v[j++] = datos[i]; v[j++] = datos[i + 1]; v[j++] = datos[i + 2]; v[j++] = 1; }
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, n, n, n, 0, gl.RGBA, gl.FLOAT, v);
+      return { t, n };
+    }
+
+    destino(nombre, w, h) {
+      const gl = this.gl; let d = this.destinos[nombre];
+      w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+      if (d && d.w === w && d.h === h) return d;
+      if (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); }
+      const t = this.textura(gl.TEXTURE_2D);
+      if (this.flotante) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      return (this.destinos[nombre] = { t, f, w, h });
+    }
+
+    pasar(nombre, dest, vals, texs) {
+      const gl = this.gl, { p, u } = this.prog[nombre];
+      gl.useProgram(p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dest ? dest.f : null);
+      gl.viewport(0, 0, dest ? dest.w : this.lienzo.width, dest ? dest.h : this.lienzo.height);
+      if (u.voltear) gl.uniform1f(u.voltear.loc, dest ? 0 : 1);
+      let n = 0;
+      for (const [k, t] of Object.entries(texs)) {
+        if (!u[k]) continue;
+        gl.activeTexture(gl.TEXTURE0 + n);
+        gl.bindTexture(u[k].tipo === gl.SAMPLER_3D ? gl.TEXTURE_3D : gl.TEXTURE_2D, t);
+        gl.uniform1i(u[k].loc, n++);
+      }
+      for (const [k, v] of Object.entries(vals)) {
+        const q = u[k]; if (!q) continue;
+        if (q.tipo === gl.FLOAT) gl.uniform1f(q.loc, v);
+        else if (q.tipo === gl.INT) gl.uniform1i(q.loc, v);
+        else if (q.tipo === gl.FLOAT_VEC2) gl.uniform2fv(q.loc, v);
+        else if (q.tipo === gl.FLOAT_VEC3) gl.uniform3fv(q.loc, v);
+        else if (q.tipo === gl.FLOAT_VEC4) gl.uniform4fv(q.loc, v);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    /* v: valores efectivos, geo: recorte, curva: Float32Array(1024), lut: {t,n} */
+    dibujar(w, h, v, geo, curva, lut, lutMezcla) {
+      const gl = this.gl;
+      if (this.lienzo.width !== w) this.lienzo.width = w;
+      if (this.lienzo.height !== h) this.lienzo.height = h;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texCurva);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 1, 0, gl.RGBA, gl.FLOAT, curva);
+      const L = lut || this.lutVacia, P = 100, lado = Math.max(w, h);
+      const hsl = new Float32Array(24);
+      for (let i = 0; i < 8; i++) { hsl[i * 3] = v['tono' + i] / P; hsl[i * 3 + 1] = v['sat' + i] / P; hsl[i * 3 + 2] = v['lum' + i] / P; }
+
+      let a = this.destino('a', w, h), b = this.destino('b', w, h);
+      this.pasar('COLOR', a, {
+        corte: geo.corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0,
+        exposicion: v.exposicion, contraste: v.contraste / P, luces: v.luces / P, sombras: v.sombras / P,
+        blancos: v.blancos / P, negros: v.negros / P, temperatura: v.temperatura / P, tinte: v.tinte / P,
+        intensidad: v.intensidad / P, saturacion: v.saturacion / P, hsl,
+        tonoSombras: [v.gsTono, v.gsSat / P, 0], tonoMedios: [v.gmTono, v.gmSat / P, 0], tonoLuces: [v.glTono, v.glSat / P, 0],
+        lutN: L.n, lutMezcla: lut ? lutMezcla : 0
+      }, { foto: this.foto.t, curva: this.texCurva, lut: L.t });
+
+      if (v.suavidad > 0) {
+        const r = v.suavidad / P * lado * .007;
+        this.pasar('BLUR', b, { paso: [r / w, 0] }, { t: a.t });
+        this.pasar('BLUR', a, { paso: [0, r / h] }, { t: b.t });
+      }
+      if (v.movimiento > 0) {
+        const r = v.movimiento / P * lado * .06, g = v.angulo * Math.PI / 180;
+        this.pasar('MOVER', b, { paso: [Math.cos(g) * r / w, -Math.sin(g) * r / h] }, { t: a.t });
+        [a, b] = [b, a];
+      }
+
+      const usar = v.halo > 0, q = {};
+      if (usar) {
+        const e = Math.min(1, 480 / lado), hw = w * e, hh = h * e;
+        const h0 = this.destino('h0', hw, hh);
+        this.pasar('BRILLO', h0, { umbral: v.umbral / P, px: [1 / hw / 4, 1 / hh / 4] }, { t: a.t });
+        let entrada = h0;
+        [.012, .04, .13].forEach((k, i) => {
+          const r = k * lado * (.4 + v.haloTam / P * 1.2), x = this.destino('x' + i, hw, hh), y = this.destino('y' + i, hw, hh);
+          this.pasar('BLUR', x, { paso: [r / w, 0] }, { t: entrada.t });
+          this.pasar('BLUR', y, { paso: [0, r / h] }, { t: x.t });
+          entrada = y; q['h' + (i + 1)] = y.t;
+        });
+      } else q.h1 = q.h2 = q.h3 = a.t;
+
+      this.pasar('FINAL', null, {
+        halo: usar ? v.halo / P * 2.4 : 0, tonoHalo: v.haloTono, lavado: v.lavado / P, vineta: v.vineta / P,
+        grano: v.grano / P, granoTam: v.granoTam / P, semilla: 17, tam: [w, h]
+      }, { t: a.t, ...q });
+    }
+  }
+
+  window.Motor = Motor;
+})();
