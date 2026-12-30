@@ -1,6 +1,6 @@
 // Permite usar Revela sin internet. No hay que cambiar nada aquí al publicar una versión nueva.
 const CACHE = 'revela-app-1';
-const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'app.js', '../manifest.webmanifest', '../fuentes/archivo.woff2', '../iconos/icono-192.png', '../iconos/icono-512.png'];
+const ARCHIVOS = ['./', 'index.html', 'estilos.css', 'motor.js', 'presets.js', 'formatos.js', 'efectos.js', 'app.js', '../manifest.webmanifest', '../fuentes/archivo.woff2', '../iconos/icono-192.png', '../iconos/icono-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

@@ -6,12 +6,15 @@ Las fotos se procesan en tu dispositivo. No se suben a ningún servidor.
 
 ## Qué hace
 
-- **Presets:** trae Cine noche, Día a noche, Tranvía, Neón, Atardecer y Blanco y negro.
-- **Importar:** abre presets de Lightroom (`.xmp`), LUT 3D (`.cube`) y presets exportados de Revela (`.json`).
-- **Guardar:** crea tus presets con los ajustes que hiciste, y expórtalos para pasarlos a otro dispositivo.
-- **Luz y color:** exposición, contraste, sombras, temperatura, ajuste color por color y tinte por zonas.
-- **Efectos de película:** resplandor rojo en las luces (halation), desenfoque, movimiento, grano, negros lavados y viñeta.
-- **Recorte:** formatos 1:1, 4:5, 3:4, 9:16 y 16:9, girar y reflejar.
+- **22 looks** en cuatro grupos: Noche, Cine, Película y Blanco y negro.
+- **Tus presets:** importa los de Lightroom (`.xmp`), LUT 3D (`.cube`) y los de Revela (`.json`). También puedes guardar los tuyos, ordenarlos y exportarlos.
+- **Efectos de película y de lente:** resplandor rojo, niebla, destello anamórfico, aberración de color, grano, densidad y negros lavados.
+- **Formatos:** JPG, PNG, WebP, AVIF, HEIC, TIFF, PSD, JPEG XL, JPEG 2000, EXR, TGA y RAW de cámara, entre otros.
+- **Exportar:** medidas listas para Instagram, Historias y TikTok, Facebook y X, o tamaño máximo. JPG o PNG.
+
+## Agregar un look
+
+Suma una entrada a la lista `INCLUIDOS` de `app/presets.js`. Aparece en la app y también en el carrusel de la página de inicio, con el número de looks actualizado.
 
 ## Usarla
 
@@ -44,9 +47,11 @@ La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Est
 
 ## Límites
 
-- Los `.xmp` se aproximan: Revela lee los ajustes principales, las curvas y los colores, pero no usa el mismo motor que Lightroom. Las máscaras y los perfiles de cámara se ignoran.
-- La foto guardada mide como máximo 4096 px en su lado más largo.
-- Las fotos HEIC del iPhone se abren en Safari. En otros navegadores puede ser necesario pasarlas a JPG.
+- Las redes sociales siempre vuelven a comprimir las fotos. Revela las entrega en la medida de cada red para que se pierda lo menos posible.
+- De un RAW se usa la foto JPG de alta calidad que la cámara guarda adentro, no los datos crudos del sensor.
+- HEIC, TIFF, PSD y otros formatos pueden necesitar un decodificador que se descarga la primera vez (hasta 16 MB).
+- Los `.xmp` se aproximan: no se usa el mismo motor que Lightroom, y las máscaras y los perfiles de cámara se ignoran.
+- La foto se trabaja con un máximo de 6144 px en computadora y 4096 px en celular, en su lado más largo.
 - Los presets se guardan en el navegador. Si borras sus datos, se pierden: exporta los que te importen.
 
 ## Archivos
@@ -56,7 +61,10 @@ La app revisa si hay cambios al abrirla, al volver a ella y cada 15 minutos. Est
 | `index.html` y `portada/` | Página de inicio |
 | `app/motor.js` | Procesa la imagen con WebGL 2 |
 | `app/presets.js` | Presets incluidos, lectura de archivos y guardado |
+| `app/formatos.js` | Abre los formatos de foto |
+| `app/efectos.js` | Transiciones |
 | `app/app.js` | Interfaz |
+| `app/vendor/` | Decodificadores: libheif (LGPL) y magick-wasm (Apache 2.0) |
 | `app/sw.js` | Uso sin internet |
 | `sw.js` y `app.js` | Retiran la primera versión, que estaba en la raíz |
 | `presets/` | Presets "Heber Cine" para Lightroom y otros editores |

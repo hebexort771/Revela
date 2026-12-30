@@ -18,7 +18,7 @@
   uniform sampler2D foto, curva; uniform sampler3D lut;
   uniform float lutN, lutMezcla;
   uniform vec4 corte; uniform int giro; uniform float espejo;
-  uniform float exposicion, contraste, luces, sombras, blancos, negros, temperatura, tinte, intensidad, saturacion;
+  uniform float exposicion, contraste, luces, sombras, blancos, negros, temperatura, tinte, intensidad, saturacion, densidad;
   uniform vec3 hsl[8];
   uniform vec3 tonoSombras, tonoMedios, tonoLuces;
 
@@ -64,6 +64,9 @@
     l = dot(g,LUMA);
     g = mix(vec3(l), g, max(0., 1.+saturacion+intensidad*(1.-s)*.9));
     g = clamp(g,0.,1.);
+    // Densidad: los colores fuertes se oscurecen como en los tintes de una película
+    float mx2 = max(g.r,max(g.g,g.b)), s3 = (mx2-min(g.r,min(g.g,g.b)))/max(mx2,1e-3);
+    g = pow(max(g,0.), vec3(1.+densidad*.75*smoothstep(.1,1.,s3)*(1.-mx2*.45)));
 
     g = vec3(texture(curva,vec2((g.r*255.+.5)/256.,.5)).r,
              texture(curva,vec2((g.g*255.+.5)/256.,.5)).g,
@@ -86,7 +89,7 @@
   uniform sampler2D t; uniform vec2 paso;
   void main(){
     vec3 a = vec3(0.); float w = 0.;
-    for(int i=-12;i<=12;i++){ float x = float(i)/12.; float k = exp(-x*x*4.5); a += texture(t,uv+paso*x).rgb*k; w += k; }
+    for(int i=-12;i<=12;i++){ float x = float(i)/12.; float k = exp(-x*x*4.5)-.0111; a += texture(t,uv+paso*x).rgb*k; w += k; }
     sal = vec4(a/w,1.);
   }`;
 
@@ -111,7 +114,8 @@
   }`;
 
   const FINAL = CAB + `
-  uniform sampler2D t, h1, h2, h3;
+  uniform sampler2D t, h1, h2, h3, d, s;
+  uniform float nitidez, claridad, difusion, destello, destelloTono, aberracion, mono;
   uniform float halo, tonoHalo, lavado, vineta, grano, granoTam, semilla; uniform vec2 tam;
   vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
   float azar(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -119,9 +123,26 @@
   float ruido(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(gauss(i),gauss(i+vec2(1,0)),f.x), mix(gauss(i+vec2(0,1)),gauss(i+vec2(1,1)),f.x), f.y); }
   void main(){
-    vec3 c = pow(texture(t,uv).rgb, vec3(2.2));
+    vec2 centro = uv-.5, corr = centro*dot(centro,centro)*aberracion*.028;
+    vec3 a = vec3(texture(t,uv-corr).r, texture(t,uv).g, texture(t,uv+corr).b);
+    if(nitidez>0.){
+      vec2 e = max(vec2(max(tam.x,tam.y)/2200.),1.)/tam;
+      vec3 v = (texture(t,uv+vec2(e.x,0.)).rgb+texture(t,uv-vec2(e.x,0.)).rgb+texture(t,uv+vec2(0.,e.y)).rgb+texture(t,uv-vec2(0.,e.y)).rgb)*.25;
+      a += clamp(dot(texture(t,uv).rgb-v,LUMA),-.12,.12)*nitidez*1.6;
+    }
+    vec3 bor = texture(d,uv).rgb;
+    if(claridad!=0.){ float la = dot(a,LUMA); a += (la-dot(bor,LUMA))*claridad*.55*smoothstep(0.,.25,la)*(1.-smoothstep(.75,1.,la)); }
+    a = clamp(a,0.,1.);
+    if(difusion>0.){
+      vec3 nie = pow(bor,vec3(1.25));
+      a = mix(a, 1.-(1.-a)*(1.-nie*.85), difusion*.62);
+      a = mix(a, bor, difusion*.10);
+    }
+    vec3 c = pow(a, vec3(2.2));
+    if(destello>0.) c = 1.-(1.-clamp(c,0.,1.))*exp(-texture(s,uv).rgb*(puro(destelloTono)*.85+.15)*destello*2.6);
     if(halo>0.){
       vec3 k = pow(puro(tonoHalo),vec3(1.6))*vec3(1.,.8,.8)+vec3(0.,.02,.01);
+      k = mix(k, vec3(.62), mono);
       vec3 b = texture(h1,uv).rgb*.55 + texture(h2,uv).rgb*.75 + texture(h3,uv).rgb*.9;
       c = 1.-(1.-clamp(c,0.,1.))*exp(-b*k*halo*1.5);
     }
@@ -147,7 +168,8 @@
       if (!gl) throw new Error('Este navegador no tiene WebGL 2. Actualízalo o prueba con Safari o Chrome.');
       this.gl = gl; this.lienzo = lienzo;
       this.flotante = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-      this.maximo = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      // En computadoras se trabaja hasta 6144 px; en celulares, 4096 para no agotar la memoria
+      this.maximo = Math.min(matchMedia('(pointer: coarse)').matches ? 4096 : 6144, gl.getParameter(gl.MAX_TEXTURE_SIZE));
       const b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -212,6 +234,12 @@
       return (this.destinos[nombre] = { t, f, w, h });
     }
 
+    // Suelta la memoria de los tamaños grandes que se usan al exportar
+    liberar() {
+      for (const d of Object.values(this.destinos)) { this.gl.deleteTexture(d.t); this.gl.deleteFramebuffer(d.f); }
+      this.destinos = {};
+    }
+
     pasar(nombre, dest, vals, texs) {
       const gl = this.gl, { p, u } = this.prog[nombre];
       gl.useProgram(p);
@@ -252,7 +280,7 @@
         corte: geo.corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0,
         exposicion: v.exposicion, contraste: v.contraste / P, luces: v.luces / P, sombras: v.sombras / P,
         blancos: v.blancos / P, negros: v.negros / P, temperatura: v.temperatura / P, tinte: v.tinte / P,
-        intensidad: v.intensidad / P, saturacion: v.saturacion / P, hsl,
+        intensidad: v.intensidad / P, saturacion: v.saturacion / P, densidad: v.densidad / P, hsl,
         tonoSombras: [v.gsTono, v.gsSat / P, 0], tonoMedios: [v.gmTono, v.gmSat / P, 0], tonoLuces: [v.glTono, v.glSat / P, 0],
         lutN: L.n, lutMezcla: lut ? lutMezcla : 0
       }, { foto: this.foto.t, curva: this.texCurva, lut: L.t });
@@ -268,7 +296,19 @@
         [a, b] = [b, a];
       }
 
-      const usar = v.halo > 0, q = {};
+      const q = { d: a.t, s: a.t }, eb = Math.min(1, 480 / lado), bw = w * eb, bh = h * eb;
+      if (v.difusion > 0 || v.claridad) {
+        const d1 = this.destino('d1', bw, bh), d2 = this.destino('d2', bw, bh), r = .035 * lado;
+        this.pasar('BLUR', d1, { paso: [r / w, 0] }, { t: a.t });
+        this.pasar('BLUR', d2, { paso: [0, r / h] }, { t: d1.t }); q.d = d2.t;
+      }
+      if (v.destello > 0) {
+        const s0 = this.destino('s0', bw, bh), s1 = this.destino('s1', bw, bh);
+        this.pasar('BRILLO', s0, { umbral: Math.min(.9, v.umbral / P + .14), px: [1 / bw / 4, 1 / bh / 4] }, { t: a.t });
+        this.pasar('BLUR', s1, { paso: [.26 * lado / w, 0] }, { t: s0.t });
+        this.pasar('BLUR', s0, { paso: [.03 * lado / w, 0] }, { t: s1.t }); q.s = s0.t;
+      }
+      const usar = v.halo > 0;
       if (usar) {
         const e = Math.min(1, 480 / lado), hw = w * e, hh = h * e;
         const h0 = this.destino('h0', hw, hh);
@@ -283,7 +323,9 @@
       } else q.h1 = q.h2 = q.h3 = a.t;
 
       this.pasar('FINAL', null, {
-        halo: usar ? v.halo / P * 2.4 : 0, tonoHalo: v.haloTono, lavado: v.lavado / P, vineta: v.vineta / P,
+        halo: usar ? v.halo / P * 2.4 : 0, tonoHalo: v.haloTono, nitidez: v.nitidez / P, claridad: v.claridad / P, difusion: v.difusion / P,
+        destello: v.destello / P, destelloTono: v.destelloTono, aberracion: v.aberracion / P, mono: v.saturacion <= -99 ? 1 : 0,
+        lavado: v.lavado / P, vineta: v.vineta / P,
         grano: v.grano / P, granoTam: v.granoTam / P, semilla: 17, tam: [w, h]
       }, { t: a.t, ...q });
     }

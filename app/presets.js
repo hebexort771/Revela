@@ -11,12 +11,13 @@
     temperatura: 0, tinte: 0, intensidad: 0, saturacion: 0,
     gsTono: 170, gsSat: 0, gmTono: 170, gmSat: 0, glTono: 32, glSat: 0,
     halo: 0, haloTam: 50, haloTono: 14, umbral: 68,
+    nitidez: 0, claridad: 0, densidad: 0, difusion: 0, destello: 0, destelloTono: 212, aberracion: 0,
     suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, lavado: 0, vineta: 0
   };
   for (let i = 0; i < 8; i++) { NEUTRO['tono' + i] = 0; NEUTRO['sat' + i] = 0; NEUTRO['lum' + i] = 0; }
 
   // Estos describen cómo es un efecto, no cuánto se aplica: la intensidad del preset no los toca
-  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam']);
+  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'destelloTono']);
 
   /* LUT del look nocturno: sombras verde azuladas y luces naranjas */
   function lutCine(dia) {
@@ -39,15 +40,55 @@
     return { n, datos: d };
   }
 
+  const GRUPOS = [['noche', 'Noche'], ['cine', 'Cine'], ['pelicula', 'Película'], ['byn', 'B y N']];
+
+  /* Para agregar un preset basta con sumar una entrada aquí.
+     Aparece en la app y también en la página de inicio. */
   const INCLUIDOS = [
     { id: 'original', nombre: 'Original', v: {} },
-    { id: 'cine-noche', nombre: 'Cine noche', lut: 'cine-noche', v: { halo: 55, umbral: 66, suavidad: 22, grano: 42, lavado: 25, vineta: -14 } },
-    { id: 'dia-noche', nombre: 'Día a noche', lut: 'dia-noche', v: { halo: 45, umbral: 60, suavidad: 20, grano: 42, lavado: 25, vineta: -22 } },
-    { id: 'tranvia', nombre: 'Tranvía', lut: 'cine-noche', v: { exposicion: -.2, halo: 50, umbral: 62, haloTam: 60, suavidad: 14, movimiento: 32, angulo: 4, grano: 50, granoTam: 45, lavado: 35 } },
-    { id: 'neon', nombre: 'Neón', v: { exposicion: -.35, contraste: 18, sombras: -10, saturacion: 12, gsTono: 185, gsSat: 45, glTono: 345, glSat: 25, halo: 85, haloTono: 4, haloTam: 70, umbral: 60, suavidad: 26, grano: 35 } },
-    { id: 'atardecer', nombre: 'Atardecer', v: { temperatura: 22, contraste: -8, luces: -30, gsTono: 215, gsSat: 26, glTono: 34, glSat: 40, halo: 25, umbral: 80, suavidad: 8, grano: 28, lavado: 45 } },
-    { id: 'byn', nombre: 'Blanco y negro', v: { saturacion: -100, contraste: 35, negros: -12, grano: 60, granoTam: 45, suavidad: 8, vineta: -25 } }
-  ].map(p => ({ curva: null, lut: null, incluido: true, ...p, v: { ...NEUTRO, ...p.v } }));
+
+    { id: 'cine-noche', grupo: 'noche', nombre: 'Cine noche', lut: 'cine-noche', v: { halo: 55, umbral: 66, suavidad: 22, grano: 42, lavado: 25, vineta: -14 } },
+    { id: 'dia-noche', grupo: 'noche', nombre: 'Día a noche', lut: 'dia-noche', v: { halo: 45, umbral: 60, suavidad: 20, grano: 42, lavado: 25, vineta: -22 } },
+    { id: 'anamorfico', grupo: 'noche', nombre: 'Anamórfico', curva: { m: [[0, 0], [48, 34], [128, 124], [205, 214], [255, 250]], b: [[0, 12], [128, 130], [255, 244]] },
+      v: { exposicion: .1, luces: -30, temperatura: -8, densidad: 45, gsTono: 200, gsSat: 46, glTono: 30, glSat: 24, sat3: -40, claridad: 16, difusion: 24, destello: 52, destelloTono: 214, halo: 22, umbral: 62, aberracion: 35, grano: 24, granoTam: 20, vineta: -26 } },
+    { id: 'medianoche', grupo: 'noche', nombre: 'Medianoche', curva: { m: [[0, 0], [64, 44], [128, 108], [200, 194], [255, 246]], r: [[0, 0], [128, 114], [255, 246]], b: [[0, 20], [128, 142], [255, 250]] },
+      v: { exposicion: -.25, temperatura: -20, saturacion: -14, densidad: 35, gsTono: 218, gsSat: 42, gmTono: 212, gmSat: 14, glTono: 44, glSat: 14, difusion: 34, halo: 24, umbral: 62, grano: 30, vineta: -30, lavado: 12 } },
+    { id: 'neon', grupo: 'noche', nombre: 'Neón', v: { exposicion: -.35, contraste: 18, sombras: -10, saturacion: 12, gsTono: 185, gsSat: 45, glTono: 345, glSat: 25, halo: 85, haloTono: 4, haloTam: 70, umbral: 68, suavidad: 26, grano: 35 } },
+    { id: 'vapor', grupo: 'noche', nombre: 'Vapor', curva: { r: [[0, 14], [128, 134], [255, 252]], g: [[0, 0], [128, 114], [255, 240]], b: [[0, 34], [128, 144], [255, 250]] },
+      v: { contraste: 10, tinte: 8, intensidad: 12, tono1: -30, tono2: -40, gsTono: 262, gsSat: 52, gmTono: 312, gmSat: 12, glTono: 186, glSat: 30, difusion: 28, halo: 48, haloTono: 322, haloTam: 66, umbral: 70, aberracion: 45, grano: 26, vineta: -18 } },
+    { id: 'tranvia', grupo: 'noche', nombre: 'Tranvía', lut: 'cine-noche', v: { exposicion: -.2, halo: 50, umbral: 62, haloTam: 60, suavidad: 14, movimiento: 32, angulo: 4, grano: 50, granoTam: 45, lavado: 35 } },
+
+    { id: 'taquilla', grupo: 'cine', nombre: 'Taquilla', curva: { m: [[0, 0], [54, 40], [128, 128], [205, 216], [255, 252]] },
+      v: { luces: -24, sombras: 14, intensidad: 12, densidad: 40, tono2: -24, tono3: 40, sat3: -46, tono5: -32, sat5: -8, gsTono: 190, gsSat: 52, gmTono: 188, gmSat: 8, glTono: 33, glSat: 34, claridad: 22, nitidez: 24, halo: 10, umbral: 78, grano: 16, granoTam: 15, vineta: -20 } },
+    { id: 'epico', grupo: 'cine', nombre: 'Épico', curva: { m: [[0, 0], [50, 28], [120, 110], [196, 210], [255, 253]] },
+      v: { exposicion: .1, luces: -42, sombras: 20, saturacion: -12, densidad: 62, temperatura: 8, gsTono: 210, gsSat: 24, glTono: 40, glSat: 30, claridad: 48, nitidez: 36, difusion: 10, grano: 18, granoTam: 18, vineta: -36 } },
+    { id: 'desierto', grupo: 'cine', nombre: 'Desierto', curva: { m: [[0, 8], [64, 60], [128, 136], [200, 214], [255, 246]], b: [[0, 4], [128, 108], [255, 214]] },
+      v: { temperatura: 26, tinte: 5, luces: -34, saturacion: -12, tono3: -46, sat3: -40, tono4: -30, sat4: -50, sat5: -56, gsTono: 24, gsSat: 24, glTono: 44, glSat: 42, densidad: 26, difusion: 18, claridad: 14, grano: 22, vineta: -18 } },
+    { id: 'thriller', grupo: 'cine', nombre: 'Thriller', curva: { m: [[0, 0], [60, 40], [128, 112], [205, 200], [255, 240]], r: [[0, 0], [128, 118], [255, 240]], b: [[0, 8], [128, 120], [255, 226]] },
+      v: { exposicion: -.1, saturacion: -34, densidad: 35, gsTono: 158, gsSat: 38, gmTono: 128, gmSat: 13, glTono: 66, glSat: 22, claridad: 32, nitidez: 20, grano: 26, vineta: -34 } },
+    { id: 'invierno', grupo: 'cine', nombre: 'Invierno', curva: { m: [[0, 14], [64, 62], [128, 138], [200, 214], [255, 250]] },
+      v: { temperatura: -22, saturacion: -30, luces: -18, sat1: 10, gsTono: 214, gsSat: 32, gmTono: 206, gmSat: 12, glTono: 200, glSat: 14, claridad: 18, difusion: 22, grano: 18, lavado: 24, vineta: -10 } },
+    { id: 'blanqueado', grupo: 'cine', nombre: 'Blanqueado', curva: { m: [[0, 0], [48, 22], [118, 112], [180, 204], [255, 255]] },
+      v: { saturacion: -56, luces: -20, sombras: 12, densidad: 22, gsTono: 205, gsSat: 16, glTono: 48, glSat: 12, claridad: 56, nitidez: 42, grano: 40, granoTam: 28, vineta: -24 } },
+
+    { id: 'retrato', grupo: 'pelicula', nombre: 'Retrato suave', curva: { m: [[0, 12], [64, 66], [128, 140], [200, 214], [255, 248]], b: [[0, 10], [128, 126], [255, 240]] },
+      v: { exposicion: .1, luces: -30, sombras: 12, temperatura: 6, saturacion: -10, sat0: -10, lum1: 10, tono3: 24, sat3: -34, sat5: -20, gsTono: 176, gsSat: 13, glTono: 38, glSat: 20, difusion: 12, halo: 8, umbral: 82, grano: 20, granoTam: 22, lavado: 18 } },
+    { id: 'diapositiva', grupo: 'pelicula', nombre: 'Diapositiva', curva: { m: [[0, 0], [56, 36], [128, 128], [200, 218], [255, 255]] },
+      v: { luces: -26, intensidad: 26, densidad: 58, tono3: 12, sat3: 8, tono5: 6, sat5: 16, sat1: -8, temperatura: 4, gsTono: 235, gsSat: 13, claridad: 22, nitidez: 38, grano: 9, granoTam: 8, vineta: -12 } },
+    { id: 'verano', grupo: 'pelicula', nombre: 'Verano 78', curva: { m: [[0, 26], [64, 74], [128, 140], [200, 208], [255, 240]], r: [[0, 10], [128, 137], [255, 255]], b: [[0, 14], [128, 116], [255, 208]] },
+      v: { temperatura: 14, contraste: -10, saturacion: -10, tono3: -24, sat3: -20, tono5: -36, sat5: -20, gsTono: 340, gsSat: 13, glTono: 46, glSat: 32, difusion: 26, halo: 22, umbral: 76, haloTono: 18, grano: 38, granoTam: 46, lavado: 26, vineta: -16 } },
+    { id: 'atardecer', grupo: 'pelicula', nombre: 'Atardecer', v: { temperatura: 22, contraste: -8, luces: -30, gsTono: 215, gsSat: 26, glTono: 34, glSat: 40, halo: 25, umbral: 80, suavidad: 8, grano: 28, lavado: 45 } },
+    { id: 'instantanea', grupo: 'pelicula', nombre: 'Instantánea', curva: { m: [[0, 32], [64, 80], [128, 146], [200, 210], [255, 238]], g: [[0, 8], [128, 131], [255, 246]], b: [[0, 30], [128, 132], [255, 220]] },
+      v: { saturacion: -20, temperatura: -3, tono5: -30, gsTono: 190, gsSat: 28, glTono: 52, glSat: 24, suavidad: 22, difusion: 22, halo: 12, umbral: 78, grano: 24, granoTam: 50, vineta: -28 } },
+    { id: 'expirada', grupo: 'pelicula', nombre: 'Película vencida', curva: { m: [[0, 20], [64, 62], [128, 134], [200, 212], [255, 246]], r: [[0, 14], [128, 132], [255, 244]], g: [[0, 6], [128, 134], [255, 250]], b: [[0, 22], [128, 118], [255, 212]] },
+      v: { saturacion: -6, tono3: -20, tono5: -44, gsTono: 300, gsSat: 20, gmTono: 92, gmSat: 13, glTono: 58, glSat: 26, halo: 28, umbral: 72, suavidad: 14, aberracion: 40, grano: 62, granoTam: 55, vineta: -24 } },
+
+    { id: 'byn', grupo: 'byn', nombre: 'Blanco y negro', v: { saturacion: -100, contraste: 35, negros: -12, grano: 60, granoTam: 45, suavidad: 8, vineta: -25 } },
+    { id: 'plata', grupo: 'byn', nombre: 'Plata', curva: { m: [[0, 10], [64, 62], [128, 140], [200, 218], [255, 250]] },
+      v: { saturacion: -100, luces: -34, sombras: 18, lum0: 14, lum1: 18, lum5: -26, gsTono: 212, gsSat: 9, glTono: 42, glSat: 8, claridad: 30, nitidez: 26, difusion: 14, grano: 24, granoTam: 20, vineta: -12 } },
+    { id: 'noir', grupo: 'byn', nombre: 'Noir', curva: { m: [[0, 0], [62, 24], [128, 104], [190, 214], [255, 255]] },
+      v: { saturacion: -100, exposicion: -.1, luces: -14, claridad: 46, nitidez: 26, difusion: 36, halo: 34, haloTono: 40, umbral: 66, grano: 56, granoTam: 32, vineta: -48 } }
+  ].map(p => ({ curva: null, lut: null, grupo: null, incluido: true, ...p, v: { ...NEUTRO, ...p.v } }));
 
   /* ---------- Curvas ---------- */
 
@@ -117,7 +158,7 @@
     v.gmTono = num('ColorGradeMidtoneHue'); v.gmSat = lim(num('ColorGradeMidtoneSat'), 0);
     v.grano = lim(num('GrainAmount'), 0); if (v.grano) v.granoTam = lim(num('GrainSize'), 0);
     v.vineta = lim(num('PostCropVignetteAmount'));
-    v.suavidad = lim(-(num('Clarity2012') + num('Texture')) * .4, 0);
+    v.claridad = lim(num('Clarity2012')); v.suavidad = lim(-num('Texture') * .4, 0); v.nitidez = lim(num('Sharpness') * .5, 0);
     const puntos = n => {
       const e = doc.getElementsByTagNameNS(CRS, n)[0]; if (!e) return null;
       const l = [...e.getElementsByTagNameNS('*', 'li')].map(x => x.textContent.split(',').map(Number)).filter(x => x.length === 2 && x.every(Number.isFinite));
@@ -149,6 +190,17 @@
     if (!d || j !== d.length) throw new Error('está incompleto');
     if (min.some(x => x !== 0) || max.some(x => x !== 1)) throw new Error('usa un rango de color que no se acepta');
     return { nombre: nombre + ' (LUT)', v: { ...NEUTRO }, curva: null, lutDatos: { n, datos: d } };
+  }
+
+  // Al bajar la intensidad, los efectos no pueden quedar por debajo de cero
+  const POSITIVOS = ['halo', 'suavidad', 'movimiento', 'grano', 'lavado', 'gsSat', 'gmSat', 'glSat', 'nitidez', 'densidad', 'difusion', 'destello', 'aberracion'];
+
+  // La intensidad reduce lo que aporta el preset y respeta los cambios hechos a mano
+  function efectivos(v, p, f) {
+    const s = {};
+    for (const k in NEUTRO) s[k] = FIJOS.has(k) ? v[k] : v[k] - (p.v[k] - NEUTRO[k]) * (1 - f);
+    for (const k of POSITIVOS) s[k] = Math.max(0, s[k]);
+    return s;
   }
 
   const aB64 = f => { const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
@@ -207,5 +259,5 @@
     borrar(id) { return this.hacer('readwrite', s => s.delete(id)); }
   };
 
-  window.Presets = { COLORES, NEUTRO, FIJOS, INCLUIDOS, lutCine, tablaCurva, leerArchivo, escribirJson, almacen };
+  window.Presets = { COLORES, NEUTRO, GRUPOS, INCLUIDOS, efectivos, lutCine, tablaCurva, leerArchivo, escribirJson, almacen };
 })();

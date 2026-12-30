@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revela</title>
-<meta name="description" content="Editor de fotos con look de película nocturna. Usa tus presets .xmp y .cube.">
+<meta name="description" content="Editor de fotos con look de película. Usa tus presets .xmp y .cube.">
 <meta name="theme-color" content="#0b1211">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,30 +17,27 @@
 <header class="barra">
   <strong class="marca">Revela</strong>
   <div class="acciones">
+    <button id="tema" class="icono" aria-label="Cambiar entre claro y oscuro" title="Claro u oscuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="lleno"/></svg></button>
     <button id="deshacer" class="icono" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
     <button id="rehacer" class="icono" aria-label="Rehacer" title="Rehacer" disabled><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
     <button id="comparar" class="icono" aria-label="Mantén presionado para ver la original" title="Mantén presionado para ver la original" disabled><svg viewBox="0 0 24 24"><path d="M12 3v18M4 5h16v14H4z"/><path d="M12 5h8v14h-8z" class="lleno"/></svg></button>
-    <button id="compartir" class="icono" aria-label="Compartir foto" title="Compartir foto" hidden disabled><svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9.5h14V11h-1"/></svg></button>
-    <button id="abrir" class="secundario">Abrir foto</button>
-    <button id="guardar" class="principal" disabled>Guardar</button>
+    <button id="abrir" class="secundario">Abrir</button>
+    <button id="guardar" class="principal" disabled>Exportar</button>
   </div>
 </header>
 
 <main id="visor" class="visor">
-  <canvas id="lienzo" hidden></canvas>
+  <div id="marco" class="marco" hidden>
+    <canvas id="lienzo"></canvas>
+    <canvas id="previo" aria-hidden="true"></canvas>
+    <p id="rotulo" aria-hidden="true"></p>
+  </div>
   <div id="vacio" class="vacio">
     <p class="grande">Abre una foto para empezar</p>
-    <p>La foto se queda en tu dispositivo, no se sube a ningún lado.</p>
+    <p>JPG, HEIC, RAW, TIFF, PSD y más. No sale de tu dispositivo.</p>
     <button id="abrir2" class="principal">Abrir foto</button>
   </div>
-  <div id="novedad" class="aviso novedad" role="status" hidden>
-    <span>Hay una versión nueva de Revela. Guarda tu foto antes de actualizar.</span>
-    <div class="fila">
-      <button id="luego">Después</button>
-      <button id="actualizar" class="principal">Actualizar</button>
-    </div>
-  </div>
-  <p id="aviso" class="aviso" role="status" hidden></p>
+  <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
 </main>
 
 <section class="panel" aria-label="Ajustes">
@@ -48,8 +45,21 @@
   <div id="contenido" class="contenido" role="tabpanel"></div>
 </section>
 
-<input type="file" id="archivoFoto" accept="image/*" hidden>
+<input type="file" id="archivoFoto" accept="image/*,.heic,.heif,.hif,.avif,.jxl,.tif,.tiff,.psd,.psb,.exr,.hdr,.tga,.jp2,.dds,.qoi,.xcf,.dng,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.raf,.orf,.rw2,.pef,.srw,.raw,.rwl,.3fr,.iiq,.kdc,.dcr,.mrw,.x3f,.gpr" hidden>
 <input type="file" id="archivoPreset" accept=".xmp,.cube,.json" multiple hidden>
+
+<dialog id="exportar" aria-labelledby="tituloExportar">
+  <h2 id="tituloExportar">Exportar</h2>
+  <div id="destinos" class="destinos" role="radiogroup" aria-label="Para qué es la foto"></div>
+  <p class="medida"><span id="medida"></span></p>
+  <p id="consejo" class="nota"></p>
+  <div class="opciones" id="tipos" role="radiogroup" aria-label="Tipo de archivo"></div>
+  <div class="fila">
+    <button type="button" id="descargar" class="principal ancho"><span class="texto">Descargar</span><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.5"/></svg></button>
+    <button type="button" id="compartir" hidden>Compartir</button>
+  </div>
+  <button type="button" class="icono cerrar" id="cerrarExportar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</dialog>
 
 <dialog id="dialogoNombre">
   <form method="dialog">
@@ -64,6 +74,8 @@
 
 <script src="motor.js"></script>
 <script src="presets.js"></script>
+<script src="formatos.js"></script>
+<script src="efectos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
