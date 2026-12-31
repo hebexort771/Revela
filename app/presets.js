@@ -14,12 +14,12 @@
     nitidez: 0, claridad: 0, densidad: 0, difusion: 0, destello: 0, destelloTono: 212, aberracion: 0,
     suavidad: 0, movimiento: 0, angulo: 0, grano: 0, granoTam: 35, granoColor: 100, lavado: 0, vineta: 0,
     polvo: 0, rayas: 0, parpadeo: 0, vibracion: 0, vhs: 0, fuga: 0, fugaTono: 22,
-    reflejo: 0, reflejoEje: 60
+    reflejo: 0, reflejoEje: 60, estela: 0, estelaAlto: 36
   };
   for (let i = 0; i < 8; i++) { NEUTRO['tono' + i] = 0; NEUTRO['sat' + i] = 0; NEUTRO['lum' + i] = 0; }
 
   // Estos describen cómo es un efecto, no cuánto se aplica: la intensidad del preset no los toca
-  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'granoColor', 'destelloTono', 'fugaTono', 'reflejo', 'reflejoEje']);
+  const FIJOS = new Set(['gsTono', 'gmTono', 'glTono', 'haloTam', 'haloTono', 'umbral', 'angulo', 'granoTam', 'granoColor', 'destelloTono', 'fugaTono', 'reflejo', 'reflejoEje', 'estelaAlto']);
 
   /* LUT del look nocturno: sombras verde azuladas y luces naranjas */
   function lutCine(dia) {
@@ -75,6 +75,8 @@
     { id: 'intll3000', grupo: 'cine', nombre: 'INTLL 3000', curva: { r: [[0, 4], [30, 26], [70, 66], [105, 104], [150, 153], [195, 198], [255, 251]], g: [[0, 6], [30, 30], [70, 71], [105, 107], [150, 152], [195, 199], [255, 251]], b: [[0, 5], [30, 25], [70, 59], [105, 90], [150, 130], [195, 180], [255, 240]] },
       v: { exposicion: -.05, contraste: 8, luces: -8, saturacion: -4, densidad: 28, sat0: 18, tono1: -40, sat1: 10, tono2: 16, sat2: -14, tono3: 14, sat3: -22, tono4: -10, sat4: -4, tono5: -36, sat5: -24, tono6: -30, sat6: -40, gsTono: 140, gsSat: 7, gmTono: 72, gmSat: 6, glTono: 50, glSat: 6,
         halo: 60, haloTam: 22, haloTono: 7, umbral: 70, suavidad: 10, grano: 42, granoTam: 30, granoColor: 50, lavado: 14, vineta: -14, reflejo: 100 } },
+    { id: 'dist1960', grupo: 'cine', nombre: 'DIST 1960', curva: { r: [[0, 2], [18, 5], [36, 11], [56, 22], [78, 38], [103, 61], [130, 89], [157, 125], [183, 165], [206, 201], [228, 238], [255, 254]], g: [[0, 2], [18, 7], [36, 16], [56, 29], [78, 46], [103, 68], [130, 95], [157, 127], [183, 162], [206, 197], [228, 234], [255, 251]], b: [[0, 3], [18, 7], [36, 17], [56, 30], [78, 47], [103, 68], [130, 91], [157, 120], [183, 153], [206, 187], [228, 227], [255, 245]] },
+      v: { saturacion: -100, sombras: 20, lum4: 16, lum5: 24, claridad: 12, nitidez: 14, grano: 14, granoTam: 22, vineta: -10, estela: 42 } },
     { id: 'sonnet2001', grupo: 'cine', nombre: 'Sonnet 2001', curva: { r: [[0, 8], [28, 48], [60, 93], [95, 140], [130, 167], [165, 183], [200, 203], [230, 220], [255, 246]], g: [[0, 5], [28, 44], [60, 80], [95, 113], [130, 145], [165, 180], [200, 196], [230, 229], [255, 255]], b: [[0, 6], [28, 38], [60, 78], [95, 111], [130, 119], [165, 163], [200, 207], [230, 234], [255, 255]] },
       v: { temperatura: 60, tinte: 30, saturacion: 98, intensidad: -49, tono0: 6, sat0: -10, lum0: -67, tono1: 10, sat1: 11, lum1: -36, tono2: 7, sat2: -59, lum2: -22, tono3: 4, sat3: 28, lum3: -85, tono4: 15, sat4: -46, lum4: -46, tono5: 2, sat5: 7, lum5: -79, tono6: -5, lum6: -37, sat7: -7, lum7: -40, claridad: 10 } },
     { id: 'sonnet2002', grupo: 'cine', nombre: 'Sonnet 2002', curva: { r: [[0, 0], [28, 31], [60, 75], [95, 132], [130, 188], [165, 224], [200, 251], [230, 253], [255, 255]], g: [[0, 0], [28, 25], [60, 60], [95, 98], [130, 143], [165, 188], [200, 221], [230, 240], [255, 251]], b: [[0, 7], [28, 9], [60, 74], [95, 146], [130, 194], [165, 218], [200, 238], [230, 249], [255, 255]] },
@@ -218,7 +220,7 @@
   }
 
   // Al bajar la intensidad, los efectos no pueden quedar por debajo de cero
-  const POSITIVOS = ['halo', 'suavidad', 'movimiento', 'grano', 'lavado', 'gsSat', 'gmSat', 'glSat', 'nitidez', 'densidad', 'difusion', 'destello', 'aberracion', 'polvo', 'rayas', 'parpadeo', 'vibracion', 'vhs', 'fuga'];
+  const POSITIVOS = ['halo', 'suavidad', 'movimiento', 'grano', 'lavado', 'gsSat', 'gmSat', 'glSat', 'nitidez', 'densidad', 'difusion', 'destello', 'aberracion', 'polvo', 'rayas', 'parpadeo', 'vibracion', 'vhs', 'fuga', 'estela'];
 
   // La intensidad reduce lo que aporta el preset y respeta los cambios hechos a mano
   function efectivos(v, p, f) {

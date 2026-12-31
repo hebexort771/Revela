@@ -108,6 +108,20 @@
     sal = vec4(pow(a/32.,vec3(1./2.2)),1.);
   }`;
 
+  // Larga exposición: lo de abajo queda barrido de lado y lo de arriba, nítido
+  const ESTELA = CAB + `
+  uniform sampler2D t; uniform float largo, borde, quieto; uniform int n;
+  void main(){
+    vec3 c = texture(t,uv).rgb;
+    float k = smoothstep(borde-.05, borde+.09, uv.y);
+    if(k<=0.){ sal = vec4(c,1.); return; }
+    vec3 a = vec3(0.); float p = 0.;
+    for(int i=0;i<n;i++){ float x = (float(i)+.5)/float(n)*2.-1., w = 1.-.55*x*x; a += pow(texture(t,uv+vec2(x*.5*largo*k,0.)).rgb, vec3(2.2))*w; p += w; }
+    // Queda un poco de la imagen quieta, como el piso que se ve a través de la gente
+    a = mix(a/p, pow(c,vec3(2.2)), mix(1.,quieto,k));
+    sal = vec4(pow(a,vec3(1./2.2)),1.);
+  }`;
+
   const BRILLO = CAB + `
   uniform sampler2D t; uniform float umbral; uniform vec2 px;
   void main(){
@@ -222,7 +236,7 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       this.prog = {};
-      for (const [n, f] of Object.entries({ COLOR, BLUR, MOVER, BRILLO, FINAL })) this.prog[n] = this.compilar(f);
+      for (const [n, f] of Object.entries({ COLOR, BLUR, MOVER, ESTELA, BRILLO, FINAL })) this.prog[n] = this.compilar(f);
       this.destinos = {}; this.luts = new Map();
       this.texCurva = this.textura(gl.TEXTURE_2D);
       this.lutVacia = this.subirLut({ n: 2, datos: new Float32Array(24) });
@@ -357,6 +371,11 @@
         const r = v.movimiento / P * lado * .06, g = v.angulo * Math.PI / 180;
         this.pasar('MOVER', b, { paso: [Math.cos(g) * r / w, -Math.sin(g) * r / h] }, { t: a.t });
         [a, b] = [b, a];
+      }
+      if (v.estela > 0) {
+        const largo = v.estela / P * lado * .2 / w, borde = 1 - v.estelaAlto / P;
+        this.pasar('ESTELA', b, { largo, borde, quieto: .26, n: 36 }, { t: a.t });
+        this.pasar('ESTELA', a, { largo: largo / 18, borde, quieto: 0, n: 8 }, { t: b.t });
       }
 
       const q = { d: a.t, s: a.t }, eb = Math.min(1, 480 / lado), bw = w * eb, bh = h * eb;

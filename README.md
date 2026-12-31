@@ -8,10 +8,10 @@ Las fotos y los videos se procesan en tu dispositivo. No se suben a ningún serv
 
 ## Qué hace
 
-- **32 looks** en cinco grupos: Cinta, Noche, Cine, Película y Blanco y negro. Sirven para fotos y para videos.
+- **33 looks** en cinco grupos: Cinta, Noche, Cine, Película y Blanco y negro. Sirven para fotos y para videos.
 - **Video:** une clips y fotos, corta, divide, reordena y cambia la velocidad. Agrega transiciones, texto animado y música. Exporta en 720p, 1080p o 4K, a 24, 30 o 60 cuadros.
 - **Tus presets:** importa los de Lightroom (`.xmp`), LUT 3D (`.cube`) y los de Lueur (`.json`). También puedes guardar los tuyos, ordenarlos y exportarlos.
-- **Efectos de película y de lente:** polvo, rayas, parpadeo, temblor, VHS, fugas de luz, resplandor rojo, niebla, destello anamórfico, aberración de color, grano, densidad, negros lavados y reflejo de cabeza.
+- **Efectos de película y de lente:** polvo, rayas, parpadeo, temblor, VHS, fugas de luz, resplandor rojo, niebla, destello anamórfico, aberración de color, grano, densidad, negros lavados, reflejo de cabeza y larga exposición.
 - **Formatos de video:** MP4, MOV, MKV, WebM, AVI, WMV, FLV, MPG, TS, 3GP y VOB, entre otros.
 - **Formatos de foto:** JPG, PNG, WebP, AVIF, HEIC, TIFF, PSD, JPEG XL, JPEG 2000, EXR, TGA y RAW de cámara, entre otros.
 - **Exportar:** medidas listas para Instagram, Historias y TikTok, Facebook y X, o tamaño máximo. JPG o PNG.

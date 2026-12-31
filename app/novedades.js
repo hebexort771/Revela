@@ -1,5 +1,9 @@
 /* Historial de versiones que se ve en Ajustes. La primera es la actual. */
 window.NOVEDADES = [
+  { v: '2.6', fecha: '30 de diciembre de 2026', cambios: [
+    'Look nuevo en el grupo Cine, DIST 1960: blanco y negro con sombras frías, luces crema y la calle barrida.',
+    'Efecto nuevo, Larga exposición: barre lo de abajo y deja nítido lo de arriba.'
+  ] },
   { v: '2.5', fecha: '30 de diciembre de 2026', cambios: [
     'Look nuevo en el grupo Cine, INTLL 3000: la ciudad de noche se refleja de cabeza, con luces rojas y sombras verdes.',
     'Efecto nuevo, Reflejo de cabeza: está en Efectos y lo puedes sumar a cualquier look.'

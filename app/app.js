@@ -249,6 +249,8 @@
       deslizador({ k: 'destelloTono', t: 'Color del destello', min: 0, max: 360, pista: ARCO }), deslizador({ k: 'aberracion', t: 'Aberración de color', min: 0 }),
       titulo('Desenfoque'),
       deslizador({ k: 'suavidad', t: 'Suavidad', min: 0 }), deslizador({ k: 'movimiento', t: 'Movimiento', min: 0 }), deslizador({ k: 'angulo', t: 'Ángulo del movimiento', min: -90, max: 90 }),
+      titulo('Larga exposición'),
+      deslizador({ k: 'estela', t: 'Barrido', min: 0 }), deslizador({ k: 'estelaAlto', t: 'Hasta qué altura', min: 5 }),
       titulo('Película'),
       deslizador({ k: 'grano', t: 'Grano', min: 0 }), deslizador({ k: 'granoTam', t: 'Tamaño del grano', min: 0 }),
       deslizador({ k: 'lavado', t: 'Negros lavados', min: 0 }), deslizador({ k: 'vineta', t: 'Viñeta' }),
