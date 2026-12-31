@@ -17,7 +17,7 @@
   const COLOR = CAB + `
   uniform sampler2D foto, curva; uniform sampler3D lut;
   uniform float lutN, lutMezcla;
-  uniform vec4 corte; uniform int giro; uniform float espejo;
+  uniform vec4 corte; uniform int giro; uniform float espejo, reflejo, reflejoEje, doble;
   uniform float exposicion, contraste, luces, sombras, blancos, negros, temperatura, tinte, intensidad, saturacion, densidad;
   uniform vec3 hsl[8];
   uniform vec3 tonoSombras, tonoMedios, tonoLuces;
@@ -29,10 +29,17 @@
   vec3 puro(float h){ return clamp(abs(mod(h/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
 
   void main(){
-    vec2 q = corte.xy + uv*corte.zw;
+    vec2 z = uv; float cielo = 1.;
+    if(reflejo>0.){
+      // La mitad de arriba repite la de abajo, puesta de cabeza
+      float d = abs(uv.y-.5);
+      z.y = doble>.5 ? d*2. : reflejoEje*.5+d;
+      if(uv.y<.5) cielo = .3+.7*reflejo;
+    }
+    vec2 q = corte.xy + z*corte.zw;
     if(espejo>.5) q.x = 1.-q.x;
     if(giro==1) q = vec2(q.y,1.-q.x); else if(giro==2) q = 1.-q; else if(giro==3) q = vec2(1.-q.y,q.x);
-    vec3 c = pow(texture(foto,q).rgb, vec3(2.2));
+    vec3 c = pow(texture(foto,q).rgb, vec3(2.2))*cielo*cielo;
     c *= vec3(1.+.35*temperatura+.08*tinte, 1.-.18*tinte, 1.-.35*temperatura+.08*tinte);
     c *= exp2(exposicion);
     c = mix(c, 1.-exp(-c*1.6), smoothstep(.0,2.,exposicion)*smoothstep(.4,1.5,c));
@@ -333,7 +340,7 @@
 
       let a = this.destino('a', w, h), b = this.destino('b', w, h);
       this.pasar('COLOR', a, {
-        corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0,
+        corte, giro: geo.giro, espejo: geo.espejo ? 1 : 0, reflejo: v.reflejo / P, reflejoEje: v.reflejoEje / P, doble: geo.doble ? 1 : 0,
         exposicion: v.exposicion, contraste: v.contraste / P, luces: v.luces / P, sombras: v.sombras / P,
         blancos: v.blancos / P, negros: v.negros / P, temperatura: v.temperatura / P, tinte: v.tinte / P,
         intensidad: v.intensidad / P, saturacion: v.saturacion / P, densidad: v.densidad / P, hsl,

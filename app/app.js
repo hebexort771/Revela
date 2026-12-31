@@ -45,15 +45,17 @@
   }
 
   /* ---------- Geometría y dibujo ---------- */
-  function medidas(g, f = foto) {
+  // Con el reflejo, una foto horizontal se apila entera: abajo al derecho y arriba de cabeza
+  function medidas(g, f = foto, v = estado.v) {
     const vert = g.giro % 2, W = vert ? f.alto : f.ancho, H = vert ? f.ancho : f.alto;
     const r = g.razon === 'original' ? W / H : Number(g.razon);
     const w = Math.min(1, r * H / W) / g.zoom, h = Math.min(1, W / r / H) / g.zoom;
     const x = Math.min(1 - w, Math.max(0, g.cx - w / 2)), y = Math.min(1 - h, Math.max(0, g.cy - h / 2));
-    return { corte: [x, y, w, h], ancho: w * W, alto: h * H, giro: g.giro, espejo: g.espejo };
+    const doble = v.reflejo > 0 && w * W > h * H * 1.1;
+    return { corte: [x, y, w, h], ancho: w * W, alto: h * H * (doble ? 2 : 1), giro: g.giro, espejo: g.espejo, doble };
   }
   function pintar(m, ladoMax, p, v, f, geo) {
-    const q = medidas(geo), e = Math.min(1, ladoMax / Math.max(q.ancho, q.alto));
+    const q = medidas(geo, foto, v), e = Math.min(1, ladoMax / Math.max(q.ancho, q.alto));
     m.dibujar(Math.max(1, Math.round(q.ancho * e)), Math.max(1, Math.round(q.alto * e)), efectivos(v, p, f), q, tablaCurva(p.curva, f), lutDe(p, m), f);
   }
   function pintarActual(lado) {
@@ -66,11 +68,11 @@
   function graduar(c, fuente, w, h, t) {
     const f = editor.medios.get(c.medio), l = c.look, p = comparando ? INCLUIDOS[0] : buscar(l.preset), z = comparando ? 1 : l.fuerza / 100;
     motor.ponerCuadro(fuente, f.ancho, f.alto);
-    motor.dibujar(w, h, efectivos(comparando ? NEUTRO : l.v, p, z), medidas(l.geo, f), curvaDe(p, z), lutDe(p, motor), z, t + 1); return lienzo;
+    motor.dibujar(w, h, efectivos(comparando ? NEUTRO : l.v, p, z), medidas(l.geo, f, comparando ? NEUTRO : l.v), curvaDe(p, z), lutDe(p, motor), z, t + 1); return lienzo;
   }
   function vista() {
     if (editor.activo) return editor.pintar();
-    const m = medidas(estado.geo), W = visor.clientWidth - 8, H = visor.clientHeight - 8, e = Math.min(W / m.ancho, H / m.alto);
+    const m = medidas(estado.geo, foto, comparando ? NEUTRO : estado.v), W = visor.clientWidth - 8, H = visor.clientHeight - 8, e = Math.min(W / m.ancho, H / m.alto);
     $('marco').style.width = Math.round(m.ancho * e) + 'px'; $('marco').style.height = Math.round(m.alto * e) + 'px';
     pintarActual(Math.min(1800, Math.max(m.ancho, m.alto) * e * Math.min(2, devicePixelRatio || 1)));
   }
@@ -249,7 +251,9 @@
       deslizador({ k: 'suavidad', t: 'Suavidad', min: 0 }), deslizador({ k: 'movimiento', t: 'Movimiento', min: 0 }), deslizador({ k: 'angulo', t: 'Ángulo del movimiento', min: -90, max: 90 }),
       titulo('Película'),
       deslizador({ k: 'grano', t: 'Grano', min: 0 }), deslizador({ k: 'granoTam', t: 'Tamaño del grano', min: 0 }),
-      deslizador({ k: 'lavado', t: 'Negros lavados', min: 0 }), deslizador({ k: 'vineta', t: 'Viñeta' })
+      deslizador({ k: 'lavado', t: 'Negros lavados', min: 0 }), deslizador({ k: 'vineta', t: 'Viñeta' }),
+      titulo('Reflejo de cabeza'),
+      deslizador({ k: 'reflejo', t: 'Reflejo', min: 0 }), deslizador({ k: 'reflejoEje', t: 'Altura del reflejo', min: 0 })
     ],
     recorte() {
       const o = crear('div', { className: 'opciones' }), g = estado.geo;
@@ -568,7 +572,7 @@
   /* ---------- Editor de video ---------- */
   const lookNuevo = () => ({ preset: 'original', fuerza: 100, v: { ...NEUTRO }, geo: { ...GEO } });
   const editor = window.crearEditor({
-    crear, boton, fila, titulo, deslizador, avisar, animar, graduar, medir: c => { const q = medidas(c.look.geo, editor.medios.get(c.medio)); return q.ancho / q.alto; }, anotar, mostrar, irA, lookNuevo,
+    crear, boton, fila, titulo, deslizador, avisar, animar, graduar, medir: c => { const q = medidas(c.look.geo, editor.medios.get(c.medio), comparando ? NEUTRO : c.look.v); return q.ancho / q.alto; }, anotar, mostrar, irA, lookNuevo,
     pestana: () => pestana, deshacer: () => ir(posicion - 1), liberar: () => motor.liberar(),
     usarLook(l, m) { const otro = estado !== l; estado = l; foto = { ancho: m.ancho, alto: m.alto, nombre: m.nombre.replace(/\.[^.]+$/, ''), video: true }; if (otro) { clearTimeout(relojMini); relojMini = setTimeout(() => editor.activo && hacerMinis(), 350); } },
     alEmpezar(l, m) {
